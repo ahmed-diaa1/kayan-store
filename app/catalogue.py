@@ -376,6 +376,7 @@ PRODUCTS = [
 # author, rating, days ago, title, body
 REVIEWS = {
     "halo-over-ear-headphones": [
+        ("Nour El Sayed", 2, 4, "Great sound, painful after two hours", "The sound is genuinely good but the clamp is too tight for me. Two hours in I had a headache and had to take them off. Support was quick when I asked to return them, but I wanted them to work."),
         ("Mostafa Adel", 5, 6, "Wore them for a whole flight", "Four hours in and I forgot they were on. The clamp is gentle, which is the thing every other pair gets wrong."),
         ("Hannah Reid", 4, 19, "Good, slightly heavy", "Sound is exactly what the description promises. They are heavier than my old pair after a long day, but I would buy them again."),
         ("Youssef Kamal", 5, 41, "Pads actually replaceable", "Ordered a spare set of pads with them and swapped them in a minute. That alone is worth the price."),
@@ -519,9 +520,9 @@ ORDERS = [
     ("mostafa.adel@example.com", 15, "shipped", "Mansoura", "Egypt", [("halo-over-ear-headphones", 1)]),
     ("clara.nunes@example.com", 12, "paid", "Porto", "Portugal", [("fold-throw-blanket", 1), ("kiln-ceramic-vase", 1)]),
     ("ahmed.sherif@example.com", 9, "paid", "Cairo", "Egypt", [("slate-mechanical-keyboard", 1), ("glide-ergonomic-mouse", 1)]),
-    ("lena.fischer@example.com", 6, "paid", "Berlin", "Germany", [("field-canvas-backpack", 1)]),
+    ("lena.fischer@example.com", 6, "shipped", "Berlin", "Germany", [("field-canvas-backpack", 1)]),
     ("yara.hesham@example.com", 4, "paid", "Cairo", "Egypt", [("terra-mug-set", 1), ("grid-wall-clock", 1)]),
-    ("layla.hassan@example.com", 2, "paid", "Cairo", "Egypt", [("meridian-steel-watch", 1)]),
+    ("layla.hassan@example.com", 2, "cancelled", "Cairo", "Egypt", [("meridian-steel-watch", 1)]),
     ("karim.nabil@example.com", 1, "paid", "Cairo", "Egypt", [("riff-portable-speaker", 1), ("pocket-notebook-set", 2)]),
 ]
 

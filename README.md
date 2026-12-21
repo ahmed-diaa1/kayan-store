@@ -39,22 +39,22 @@ a licence that allows commercial use (see [Photo credits](#photo-credits)).
 
 ## Screenshots
 
-All of these are captured by `scripts/screenshots.py` against the running application and then
-framed by `scripts/frame_shots.py` (browser chrome for desktop, a phone bezel for mobile). The
-browser registers an account, adds two products, checks out with the sandbox card, leaves a
-review, sends a contact message and then signs in as the admin. Nothing is mocked or staged by
-hand. Full-size files are in `docs/screenshots/`.
+These are plain screenshots of the running application: 1440x900 for desktop and 390x844 for a
+phone, at 1x, with nothing added to the image afterwards. `scripts/screenshots.py` drives the
+browser through a real session: it registers an account, adds two products, checks out with the
+sandbox card, then signs in as the admin. The catalogue shot is a full-page capture. Files are in
+`docs/screenshots/`.
 
 ### Storefront
 
 | | |
 |---|---|
 | ![Home](docs/screenshots/01-home-desktop.png) | ![Catalogue](docs/screenshots/02-catalogue-desktop.png) |
-| Home | The catalogue: 25 products, filters, sorting |
-| ![Filtered catalogue](docs/screenshots/03-catalogue-filtered-desktop.png) | ![Product](docs/screenshots/04-product-desktop.png) |
-| Filtered to one category and a price range | Product page with photograph, stock and sold count |
+| Home | The catalogue, full page: 25 products, filters, sorting |
+| ![Search](docs/screenshots/03-catalogue-search-desktop.png) | ![Product](docs/screenshots/04-product-desktop.png) |
+| "lamp" typed into the search box: 3 results, one sold out, one low on stock | Product page with photograph, stock and sold count |
 | ![Reviews](docs/screenshots/05-product-reviews-desktop.png) | ![Bag](docs/screenshots/06-cart-desktop.png) |
-| Rating histogram and customer reviews | The bag, with quantity editing |
+| Rating histogram and customer reviews, the newest one 2 stars | The bag, with quantity editing |
 | ![Checkout](docs/screenshots/07-checkout-desktop.png) | ![Confirmation](docs/screenshots/08-order-confirmation-desktop.png) |
 | Checkout with the sandbox card | Order confirmation |
 | ![Orders](docs/screenshots/09-account-orders-desktop.png) | ![Contact](docs/screenshots/10-contact-desktop.png) |
@@ -67,15 +67,17 @@ hand. Full-size files are in `docs/screenshots/`.
 | ![About](docs/screenshots/11-about-desktop.png) | ![Returns](docs/screenshots/12-returns-desktop.png) |
 | About | Returns and delivery |
 | ![Admin overview](docs/screenshots/13-admin-overview-desktop.png) | ![Admin products](docs/screenshots/14-admin-products-desktop.png) |
-| Admin overview: revenue, chart, best sellers, low stock | Product and stock management |
-| ![Admin order](docs/screenshots/15-admin-order-desktop.png) | ![Admin messages](docs/screenshots/16-admin-messages-desktop.png) |
-| Order detail with status control | The message inbox |
+| Admin overview, full page: revenue, 14-day chart, best sellers, restock list, unread messages | Product and stock management |
+| ![Admin orders](docs/screenshots/15-admin-orders-desktop.png) | ![Admin order](docs/screenshots/16-admin-order-desktop.png) |
+| Every order with its status: paid, shipped and one cancelled | Order detail with status control |
+| ![Admin messages](docs/screenshots/17-admin-messages-desktop.png) | |
+| The message inbox, three waiting for a reply | |
 
 ### On a phone
 
 | | | |
 |---|---|---|
-| ![Home on a phone](docs/screenshots/17-home-mobile.png) | ![Catalogue on a phone](docs/screenshots/18-catalogue-mobile.png) | ![Product on a phone](docs/screenshots/19-product-mobile.png) |
+| ![Home on a phone](docs/screenshots/18-home-mobile.png) | ![Catalogue on a phone](docs/screenshots/19-catalogue-mobile.png) | ![Product on a phone](docs/screenshots/20-product-mobile.png) |
 | Home | Catalogue | Product |
 
 ## Run it
@@ -111,7 +113,7 @@ scrypt on the way in. To add one later:
 ```
 
 `seed.py` also loads the demo history: 14 customers, 16 past orders spread over the last five
-weeks with mixed statuses, and 60 reviews. That is what makes the admin pages show a store with
+weeks with mixed statuses, and 61 reviews. That is what makes the admin pages show a store with
 a past rather than an empty shell. Drop those blocks if you want a clean install.
 
 ### Tests
@@ -285,12 +287,12 @@ nothing else was changed. `CREDITS.md` lists the source URL for all 25, and
 
 ```bash
 export ADMIN_EMAIL=admin@example.com ADMIN_PASSWORD='...'
-./venv/bin/python scripts/screenshots.py     # raw captures to /tmp/shots-raw
-./venv/bin/python scripts/frame_shots.py     # framed files to docs/screenshots/
+./venv/bin/python scripts/screenshots.py     # writes docs/screenshots/
 ```
 
-The scripts need Playwright with Chromium (`pip install playwright && playwright install
-chromium`) and a server already running at `BASE_URL` (default `http://127.0.0.1:8000`).
+The script needs Playwright with Chromium (`pip install playwright && playwright install
+chromium`) and a server already running at `BASE_URL` (default `http://127.0.0.1:8000`). The
+store should be seeded first: the admin shots read the demo orders and messages.
 
 ## Licence
 

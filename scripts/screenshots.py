@@ -1,9 +1,10 @@
 """Capture the screenshots used in the README.
 
-Drives the running application with a headless browser: registers an account,
-adds two products, checks out with the sandbox card, then signs in as the admin.
-Raw captures land in /tmp/shots-raw; scripts/frame_shots.py puts them inside a
-browser window (desktop) or a phone (mobile) and writes docs/screenshots/.
+Drives the running application with a headless browser at the two sizes the
+README shows: 1440x900 for desktop and 390x844 for a phone. The browser
+registers an account, adds two products, checks out with the sandbox card and
+then signs in as the admin. Every file is a plain screenshot of the page at 1x,
+with no frame, shadow or title added afterwards.
 
     BASE_URL=http://127.0.0.1:8000 \
     ADMIN_EMAIL=... ADMIN_PASSWORD=... python scripts/screenshots.py
@@ -19,10 +20,10 @@ from playwright.sync_api import sync_playwright
 BASE = os.environ.get("BASE_URL", "http://127.0.0.1:8000")
 ADMIN_EMAIL = os.environ.get("ADMIN_EMAIL", "")
 ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "")
-RAW = Path("/tmp/shots-raw")
+OUT = Path(__file__).resolve().parent.parent / "docs" / "screenshots"
 
-DESKTOP = {"width": 1440, "height": 950}
-MOBILE = {"width": 414, "height": 896}
+DESKTOP = {"width": 1440, "height": 900}
+MOBILE = {"width": 390, "height": 844}
 
 
 def wait_for_server(timeout=30):
@@ -36,20 +37,39 @@ def wait_for_server(timeout=30):
     raise SystemExit(f"no server at {BASE}")
 
 
-def shot(page, name, path, full=False):
-    RAW.mkdir(parents=True, exist_ok=True)
-    page.wait_for_timeout(400)
+def show_cursor(page, x, y):
+    """Put the mouse on the page and ask Chrome to draw the cursor.
+
+    Screenshots do not include the operating system pointer, so without this a
+    capture looks like a page nobody is holding. Emulation.setCursorOverride is
+    what DevTools screencasts use; if this Chrome build refuses it we still move
+    the mouse, which leaves the real hover state behind.
+    """
+    page.mouse.move(x, y)
+    try:
+        if not hasattr(page, "_cursor_session"):
+            page._cursor_session = page.context.new_cdp_session(page)
+            page._cursor_session.send("Emulation.setCursorOverride", {"cursor": "default"})
+    except Exception as exc:  # pragma: no cover - depends on the browser build
+        print("cursor overlay unavailable:", exc)
+
+
+def shot(page, name, cursor=None, full=False):
+    OUT.mkdir(parents=True, exist_ok=True)
+    page.wait_for_timeout(350)
+    if cursor:
+        show_cursor(page, *cursor)
+        page.wait_for_timeout(150)
     if full:
-        # A sticky header is painted at the top of a full-page capture and again
-        # where the viewport was, so pin it for the length of the shot. The app
-        # sends style-src 'self', so an injected <style> is refused; touching the
-        # CSSOM directly is allowed and does the same job.
+        # A sticky header is painted twice in a full-page capture: once at the
+        # top and once where the viewport sat. Pin it for the length of the shot.
+        # The app sends style-src 'self', so an injected <style> is refused;
+        # touching the CSSOM directly is allowed and does the same job.
         page.evaluate("document.querySelector('.site-header').style.position = 'static'")
-        page.screenshot(path=str(RAW / f"{name}.png"), full_page=True)
+        page.screenshot(path=str(OUT / f"{name}.png"), full_page=True)
         page.evaluate("document.querySelector('.site-header').style.position = ''")
     else:
-        page.screenshot(path=str(RAW / f"{name}.png"), full_page=False)
-    (RAW / f"{name}.url").write_text(f"kayan.store{path}", encoding="utf-8")
+        page.screenshot(path=str(OUT / f"{name}.png"), full_page=False)
     print("captured", name)
 
 
@@ -62,25 +82,32 @@ def main():
     with sync_playwright() as p:
         browser = p.chromium.launch()
 
-        ctx = browser.new_context(viewport=DESKTOP, device_scale_factor=2)
+        ctx = browser.new_context(viewport=DESKTOP, device_scale_factor=1)
         page = ctx.new_page()
 
         page.goto(f"{BASE}/")
-        shot(page, "01-home-desktop", "/")
+        shot(page, "01-home-desktop", cursor=(980, 640))
 
         page.goto(f"{BASE}/products")
-        shot(page, "02-catalogue-desktop", "/products", full=True)
+        shot(page, "02-catalogue-desktop", full=True)
 
-        page.goto(f"{BASE}/products?category=audio&sort=price-asc")
-        shot(page, "03-catalogue-filtered-desktop", "/products?category=audio")
+        # Typed into the search box, not put there through the URL.
+        page.goto(f"{BASE}/products")
+        page.click("input[name=q]")
+        page.type("input[name=q]", "lamp", delay=90)
+        page.keyboard.press("Enter")
+        page.wait_for_load_state("networkidle")
+        page.select_option("select[name=sort]", "price-asc")
+        page.wait_for_load_state("networkidle")
+        shot(page, "03-catalogue-search-desktop", cursor=(430, 232))
 
         page.goto(f"{BASE}/product/halo-over-ear-headphones")
-        shot(page, "04-product-desktop", "/product/halo-over-ear-headphones")
+        shot(page, "04-product-desktop", cursor=(1010, 520))
 
         page.goto(f"{BASE}/product/halo-over-ear-headphones")
         page.wait_for_timeout(300)
-        page.evaluate("document.getElementById('reviews').scrollIntoView()")
-        shot(page, "05-product-reviews-desktop", "/product/halo-over-ear-headphones#reviews")
+        page.evaluate("window.scrollTo(0, document.getElementById('reviews').getBoundingClientRect().top + window.scrollY - 90)")
+        shot(page, "05-product-reviews-desktop", cursor=(240, 300))
 
         # A real account, a real bag, a real order.
         page.goto(f"{BASE}/register")
@@ -98,7 +125,7 @@ def main():
         page.click(".buy button[type=submit]")
         page.wait_for_load_state("networkidle")
         page.goto(f"{BASE}/cart")
-        shot(page, "06-cart-desktop", "/cart")
+        shot(page, "06-cart-desktop", cursor=(1050, 300))
 
         page.goto(f"{BASE}/checkout")
         page.fill("input[name=name]", "Layla Hassan")
@@ -107,36 +134,36 @@ def main():
         page.fill("input[name=postal]", "11511")
         page.fill("input[name=country]", "Egypt")
         page.click("[data-fill-test-card]")
-        shot(page, "07-checkout-desktop", "/checkout", full=True)
+        shot(page, "07-checkout-desktop", cursor=(690, 470))
         page.click(".summary button[type=submit]")
         page.wait_for_load_state("networkidle")
         order_url = page.url
-        shot(page, "08-order-confirmation-desktop", order_url.replace(BASE, ""))
+        shot(page, "08-order-confirmation-desktop", cursor=(700, 560))
 
         page.goto(f"{BASE}/account/orders")
-        shot(page, "09-account-orders-desktop", "/account/orders")
+        shot(page, "09-account-orders-desktop", cursor=(640, 330))
 
         page.goto(f"{BASE}/contact")
-        shot(page, "10-contact-desktop", "/contact")
+        shot(page, "10-contact-desktop", cursor=(700, 420))
 
         page.goto(f"{BASE}/about")
-        shot(page, "11-about-desktop", "/about")
+        shot(page, "11-about-desktop")
 
         page.goto(f"{BASE}/returns")
-        shot(page, "12-returns-desktop", "/returns")
+        shot(page, "12-returns-desktop")
 
-        # Mobile
-        mobile = browser.new_context(viewport=MOBILE, device_scale_factor=2)
+        # Phone, 390x844, same browser, no device frame.
+        mobile = browser.new_context(viewport=MOBILE, device_scale_factor=1)
         mpage = mobile.new_page()
         mpage.goto(f"{BASE}/")
-        shot(mpage, "17-home-mobile", "/")
+        shot(mpage, "18-home-mobile", cursor=(210, 700))
         mpage.goto(f"{BASE}/products")
-        shot(mpage, "18-catalogue-mobile", "/products")
+        shot(mpage, "19-catalogue-mobile", cursor=(190, 520))
         mpage.goto(f"{BASE}/product/slate-mechanical-keyboard")
-        shot(mpage, "19-product-mobile", "/product/slate-mechanical-keyboard")
+        shot(mpage, "20-product-mobile", cursor=(280, 800))
 
         if ADMIN_EMAIL and ADMIN_PASSWORD:
-            actx = browser.new_context(viewport=DESKTOP, device_scale_factor=2)
+            actx = browser.new_context(viewport=DESKTOP, device_scale_factor=1)
             apage = actx.new_page()
             apage.goto(f"{BASE}/login")
             apage.fill("input[name=email]", ADMIN_EMAIL)
@@ -144,13 +171,15 @@ def main():
             apage.click("button[type=submit]")
             apage.wait_for_load_state("networkidle")
             apage.goto(f"{BASE}/admin/")
-            shot(apage, "13-admin-overview-desktop", "/admin/", full=True)
+            shot(apage, "13-admin-overview-desktop", cursor=(700, 300), full=True)
             apage.goto(f"{BASE}/admin/products")
-            shot(apage, "14-admin-products-desktop", "/admin/products")
+            shot(apage, "14-admin-products-desktop", cursor=(700, 380))
+            apage.goto(f"{BASE}/admin/orders")
+            shot(apage, "15-admin-orders-desktop", cursor=(560, 420))
             apage.goto(order_url.replace("/orders/", "/admin/orders/"))
-            shot(apage, "15-admin-order-desktop", order_url.replace("/orders/", "/admin/orders/"))
+            shot(apage, "16-admin-order-desktop", cursor=(1090, 430))
             apage.goto(f"{BASE}/admin/messages")
-            shot(apage, "16-admin-messages-desktop", "/admin/messages")
+            shot(apage, "17-admin-messages-desktop", cursor=(1000, 300))
         else:
             print("ADMIN_EMAIL / ADMIN_PASSWORD not set, skipped admin screenshots")
 
