@@ -1,0 +1,74 @@
+name: Bug report
+description: Something in the storefront, the admin or the API does not work
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: The page or endpoint, what you did, and what came back instead of what you expected.
+      placeholder: |
+        POST /checkout with an empty bag returned a 500 instead of redirecting to /bag.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: Start from `make install && make seed && make run` and list every step after that.
+      placeholder: |
+        1. make install
+        2. make seed
+        3. make run
+        4. register an account, add one product, then remove it from the bag
+        5. press "Place order"
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Catalogue, search or product page
+        - Bag
+        - Checkout or orders
+        - Accounts, sessions or roles
+        - Reviews or contact form
+        - Admin back office
+        - JSON API (/api/v1)
+        - Database schema or seed
+        - Docker or setup
+    validations:
+      required: true
+  - type: dropdown
+    id: how-run
+    attributes:
+      label: How are you running it
+      options:
+        - make run (local, venv)
+        - docker compose up
+        - The test suite (pytest)
+    validations:
+      required: true
+  - type: textarea
+    id: traceback
+    attributes:
+      label: Traceback or error output
+      description: The full traceback from the terminal, not a screenshot.
+      render: shell
+    validations:
+      required: false
+  - type: input
+    id: versions
+    attributes:
+      label: Python version and OS
+      placeholder: Python 3.11.4, Windows 11 / Ubuntu 24.04
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before submitting
+      options:
+        - label: I ran `make test` and this is not a test that already fails on a fresh clone
+          required: false

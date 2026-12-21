@@ -1,0 +1,51 @@
+name: Feature request
+description: A capability the storefront, the admin or the API should have
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Catalogue and product pages
+        - Bag and checkout
+        - Accounts and roles
+        - Reviews
+        - Admin back office
+        - JSON API (/api/v1)
+        - Schema and data model
+        - Docker, tests or tooling
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What is missing today
+      description: Describe the shop or admin situation, not the code change.
+      placeholder: |
+        An admin can change an order's status but cannot see who changed it and when,
+        so two people working the inbox cannot tell what the other already did.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What it should do
+      validations:
+        required: false
+  - type: textarea
+    id: impact
+    attributes:
+      label: What it touches
+      description: Schema change, new route, new template, API contract, or none of these.
+      placeholder: |
+        New table column orders.status_changed_by, an audit entry on each change,
+        and one more line on the admin order page.
+    validations:
+      required: false
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Anything else
+    validations:
+      required: false
