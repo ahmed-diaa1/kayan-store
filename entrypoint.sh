@@ -1,5 +1,7 @@
 #!/bin/sh
-# Create the schema, load the catalogue, then hand over to the WSGI server.
+# Create the schema and load the catalogue, then hand over to the WSGI server.
+# Demo content is opt-in through SEED_DEMO=1: this script runs on every start,
+# and a restart must never rewrite rows that a real store owns.
 set -e
 
 python seed.py

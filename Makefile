@@ -4,7 +4,7 @@ install:
 	python3 -m venv venv && ./venv/bin/pip install -r requirements-dev.txt
 
 seed:
-	./venv/bin/python seed.py
+	./venv/bin/python seed.py --demo
 
 run:
 	./venv/bin/python run.py

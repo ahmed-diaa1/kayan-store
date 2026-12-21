@@ -11,6 +11,9 @@ services:
       DATABASE: /data/kayan.sqlite3
       COOKIE_SECURE: "0"
       TRUST_PROXY: "1"
+      # Uncomment for a demo store with seeded reviews and order history.
+      # Left off, a restart leaves the catalogue, stock and reviews alone.
+      # SEED_DEMO: "1"
     volumes:
       - kayan-data:/data
     restart: unless-stopped

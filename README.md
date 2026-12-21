@@ -33,7 +33,7 @@ a licence that allows commercial use (see [Photo credits](#photo-credits)).
 **Underneath**
 - SQLite schema in `app/schema.sql`, parameterised queries only, integer cents for money
 - JSON API at `/api/v1` sharing the same validation and session rules as the HTML
-- 61 pytest tests covering auth, roles, catalogue, bag, checkout, stock, reviews, the API and
+- 70 pytest tests covering auth, roles, catalogue, bag, checkout, stock, reviews, the API and
   the security controls
 - Docker Compose with a non-root container, a healthcheck and a named volume for the database
 
@@ -89,8 +89,11 @@ cp .env.example .env        # then set SECRET_KEY, ADMIN_EMAIL, ADMIN_PASSWORD
 docker compose up --build
 ```
 
-Open http://localhost:8000. The container creates the schema, loads the catalogue and the demo
-data, and keeps the database in the `kayan-data` volume.
+Open http://localhost:8000. The container creates the schema, loads the catalogue if it is
+missing and creates the admin account, and keeps the database in the `kayan-data` volume. It does
+not touch existing rows: a restart leaves the catalogue, the stock levels, the reviews and the
+contact inbox as they are. Set `SEED_DEMO=1` in `docker-compose.yml` for a demo store with the
+seeded reviews and order history.
 
 ### Local
 
@@ -100,7 +103,7 @@ python3 -m venv venv
 
 export SECRET_KEY="$(python3 -c 'import secrets; print(secrets.token_urlsafe(48))')"
 export ADMIN_EMAIL=admin@example.com ADMIN_PASSWORD='something-long'
-./venv/bin/python seed.py          # schema + catalogue + demo orders + admin account
+./venv/bin/python seed.py --demo   # schema + catalogue + demo orders + admin account
 ./venv/bin/python run.py           # http://127.0.0.1:8000
 ```
 
@@ -112,9 +115,15 @@ scrypt on the way in. To add one later:
 ./venv/bin/python -m flask --app app create-admin
 ```
 
-`seed.py` also loads the demo history: 14 customers, 16 past orders spread over the last five
-weeks with mixed statuses, and 61 reviews. That is what makes the admin pages show a store with
-a past rather than an empty shell. Drop those blocks if you want a clean install.
+`seed.py --demo` also loads the demo history: 14 customers, 16 past orders spread over the last
+five weeks with mixed statuses, and 61 reviews. That is what makes the admin pages show a store
+with a past rather than an empty shell.
+
+Without `--demo` the script only creates what is missing: the schema, the catalogue and the admin
+account. That is the path the container entrypoint takes on every start, so a restart cannot
+delete a review, empty the contact inbox or reset a stock level. The demo path rewrites the
+reviews, the inbox and the catalogue copy from `app/catalogue.py`, so run it against a demo
+database, not a live one.
 
 ### Tests
 
@@ -123,7 +132,7 @@ a past rather than an empty shell. Drop those blocks if you want a clean install
 ```
 
 ```
-61 passed in 12.93s
+70 passed in 27.02s
 ```
 
 The suite runs against a temporary database per test. It covers the parts that break quietly:
@@ -164,7 +173,7 @@ app/
   money.py          cents formatting and shipping rules
   templates/        Jinja: store, auth, account, admin, errors
   static/           one stylesheet, one small script, product photographs
-tests/              61 tests
+tests/              70 tests
 scripts/            photo pipeline, screenshot capture and framing
 ci/tests.yml        the same tests, ready for GitHub Actions
 ```
