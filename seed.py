@@ -1,12 +1,16 @@
 """Create the schema and load the store.
 
-    python seed.py
+    python seed.py            # schema, catalogue and the admin account
+    python seed.py --demo     # the same, plus the demo reviews, customers,
+                              # order history and contact messages
 
-Products, reviews and the order history the admin sees all come from
-app/catalogue.py. The admin account comes from ADMIN_EMAIL / ADMIN_PASSWORD;
-without them no admin is created, so no working credential is ever committed.
+The demo rows are opt-in. This script runs from the container entrypoint on
+every start, so the default path has to be safe to repeat: it creates what is
+missing and never deletes a review, a message, or a stock level that came from
+a real customer.
 """
 
+import argparse
 import json
 import os
 import secrets
@@ -25,10 +29,14 @@ def _stamp(days_ago: float, hour: int = 14) -> str:
     return when.strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def seed(db_path: str) -> None:
-    conn = connect(db_path)
-    init_db(conn)
+def _seed_catalogue(conn, refresh: bool) -> dict:
+    """Insert categories and products, and return {slug: id}.
 
+    `refresh` is the demo path: it rewrites stock, sold counts and copy from
+    catalogue.py so a demo store always matches the source. The default path
+    only fills in products that do not exist yet, because on a real store the
+    catalogue is edited in the admin, not here.
+    """
     for slug, name, order in CATEGORIES:
         conn.execute(
             "INSERT OR IGNORE INTO categories (slug, name, sort_order) VALUES (?, ?, ?)",
@@ -36,22 +44,27 @@ def seed(db_path: str) -> None:
         )
     cat_ids = {row["slug"]: row["id"] for row in conn.execute("SELECT id, slug FROM categories")}
 
+    conflict = (
+        """ON CONFLICT (slug) DO UPDATE SET
+               name = excluded.name,
+               category_id = excluded.category_id,
+               price_cents = excluded.price_cents,
+               summary = excluded.summary,
+               description = excluded.description,
+               specs = excluded.specs,
+               image = excluded.image,
+               stock = excluded.stock,
+               sold = excluded.sold,
+               featured = excluded.featured"""
+        if refresh
+        else "ON CONFLICT (slug) DO NOTHING"
+    )
     for item in PRODUCTS:
         conn.execute(
-            """INSERT INTO products (slug, name, category_id, price_cents, summary, description,
-                                     specs, image, stock, sold, featured)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-               ON CONFLICT (slug) DO UPDATE SET
-                   name = excluded.name,
-                   category_id = excluded.category_id,
-                   price_cents = excluded.price_cents,
-                   summary = excluded.summary,
-                   description = excluded.description,
-                   specs = excluded.specs,
-                   image = excluded.image,
-                   stock = excluded.stock,
-                   sold = excluded.sold,
-                   featured = excluded.featured""",
+            f"""INSERT INTO products (slug, name, category_id, price_cents, summary, description,
+                                      specs, image, stock, sold, featured)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                {conflict}""",
             (
                 item["slug"], item["name"], cat_ids[item["category"]], item["price"],
                 item["summary"], item["description"], json.dumps(item["specs"]),
@@ -59,11 +72,12 @@ def seed(db_path: str) -> None:
                 item["featured"],
             ),
         )
-    product_ids = {
-        row["slug"]: row["id"] for row in conn.execute("SELECT id, slug FROM products")
-    }
+    return {row["slug"]: row["id"] for row in conn.execute("SELECT id, slug FROM products")}
 
-    # Reviews are regenerated on every seed so their dates stay recent.
+
+def _seed_demo(conn, product_ids: dict) -> None:
+    """The demo store: reviews, a contact inbox, past customers and orders."""
+    # Reviews are regenerated so their dates stay recent.
     conn.execute("DELETE FROM reviews")
     for slug, entries in REVIEWS.items():
         for author, rating, days_ago, title, body in entries:
@@ -134,8 +148,8 @@ def seed(db_path: str) -> None:
             )
         print(f"seeded {len(ORDERS)} historical orders")
 
-    conn.commit()
 
+def _seed_admin(conn) -> None:
     email = os.environ.get("ADMIN_EMAIL", "").strip().lower()
     password = os.environ.get("ADMIN_PASSWORD", "")
     if email and password:
@@ -156,14 +170,48 @@ def seed(db_path: str) -> None:
         print("ADMIN_EMAIL / ADMIN_PASSWORD not set, so no admin was created.")
         print("Set both and run this again, or run: flask --app app create-admin")
 
+
+def seed(db_path: str, demo: bool = False) -> None:
+    conn = connect(db_path)
+    init_db(conn)
+
+    product_ids = _seed_catalogue(conn, refresh=demo)
+    if demo:
+        _seed_demo(conn, product_ids)
+    conn.commit()
+    _seed_admin(conn)
+
     counts = conn.execute("SELECT COUNT(*) FROM products").fetchone()[0]
     reviews = conn.execute("SELECT COUNT(*) FROM reviews").fetchone()[0]
     orders = conn.execute("SELECT COUNT(*) FROM orders").fetchone()[0]
     conn.close()
-    print(f"seeded {counts} products, {reviews} reviews, {orders} orders at {db_path}")
+    where = "with demo content" if demo else "schema, catalogue and admin only"
+    print(f"seeded {counts} products, {reviews} reviews, {orders} orders at {db_path} ({where})")
+
+
+def main(argv=None) -> None:
+    parser = argparse.ArgumentParser(description="Create the KAYAN schema and load the catalogue.")
+    parser.add_argument(
+        "--demo",
+        action="store_true",
+        help="also load the demo reviews, customers, order history and contact messages",
+    )
+    parser.add_argument(
+        "--database",
+        default=None,
+        help="SQLite file to write (default: $DATABASE or instance/kayan.sqlite3)",
+    )
+    args = parser.parse_args(argv)
+
+    demo = args.demo or os.environ.get("SEED_DEMO", "") == "1"
+    target = (
+        args.database
+        or os.environ.get("DATABASE")
+        or str(Path(__file__).parent / "instance" / "kayan.sqlite3")
+    )
+    Path(target).parent.mkdir(parents=True, exist_ok=True)
+    seed(target, demo=demo)
 
 
 if __name__ == "__main__":
-    target = os.environ.get("DATABASE") or str(Path(__file__).parent / "instance" / "kayan.sqlite3")
-    Path(target).parent.mkdir(parents=True, exist_ok=True)
-    seed(target)
+    main()
