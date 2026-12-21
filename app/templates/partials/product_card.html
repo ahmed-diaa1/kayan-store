@@ -1,0 +1,24 @@
+<article class="card">
+  <a class="card__media" href="{{ url_for('store.product', slug=product.slug) }}" tabindex="-1" aria-hidden="true">
+    <img src="{{ product.image }}" alt="" width="600" height="600" loading="lazy">
+  </a>
+  <div class="card__body">
+    <p class="eyebrow">{{ product.category_name }}</p>
+    <h3 class="card__title">
+      <a href="{{ url_for('store.product', slug=product.slug) }}">{{ product.name }}</a>
+    </h3>
+    <p class="card__summary">{{ product.summary }}</p>
+    <div class="card__foot">
+      <span class="price">{{ product.price_cents | money }}</span>
+      <form method="post" action="{{ url_for('store.cart_add') }}" class="inline-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="hidden" name="product_id" value="{{ product.id }}">
+        <input type="hidden" name="quantity" value="1">
+        <input type="hidden" name="next" value="{{ request.path }}">
+        <button class="btn btn--ghost btn--sm" type="submit" {% if product.stock <= 0 %}disabled{% endif %}>
+          {% if product.stock <= 0 %}Sold out{% else %}Add to bag{% endif %}
+        </button>
+      </form>
+    </div>
+  </div>
+</article>

@@ -1,0 +1,33 @@
+{% extends "admin/layout.html" %}
+{% block title %}Orders — KAYAN admin{% endblock %}
+{% block admin %}
+<header class="admin__head">
+  <h1 class="page-title">Orders</h1>
+  <div class="segmented">
+    <a href="{{ url_for('admin.orders') }}" class="{% if not status %}is-current{% endif %}">All</a>
+    <a href="{{ url_for('admin.orders', status='paid') }}" class="{% if status == 'paid' %}is-current{% endif %}">Paid</a>
+    <a href="{{ url_for('admin.orders', status='shipped') }}" class="{% if status == 'shipped' %}is-current{% endif %}">Shipped</a>
+    <a href="{{ url_for('admin.orders', status='cancelled') }}" class="{% if status == 'cancelled' %}is-current{% endif %}">Cancelled</a>
+  </div>
+</header>
+
+{% if orders %}
+<table class="table">
+  <thead><tr><th>Order</th><th>Placed</th><th>Customer</th><th>Ship to</th><th>Status</th><th class="right">Total</th></tr></thead>
+  <tbody>
+    {% for order in orders %}
+    <tr>
+      <td><a class="text-link" href="{{ url_for('admin.order', number=order.number) }}">{{ order.number }}</a></td>
+      <td class="muted">{{ order.created_at[:10] }}</td>
+      <td class="muted">{{ order.email }}</td>
+      <td class="muted">{{ order.ship_city }}, {{ order.ship_country }}</td>
+      <td><span class="tag tag--{{ order.status }}">{{ order.status }}</span></td>
+      <td class="right price">{{ order.total_cents | money }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<div class="empty"><p class="muted">No orders in this view.</p></div>
+{% endif %}
+{% endblock %}

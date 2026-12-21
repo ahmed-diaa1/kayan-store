@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}Checkout — KAYAN{% endblock %}
+{% block content %}
+<section class="shell page-head">
+  <p class="eyebrow">Checkout</p>
+  <h1 class="page-title">Two steps, no account required</h1>
+</section>
+
+<form class="shell checkout" method="post" action="{{ url_for('store.checkout') }}" novalidate>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+  <div class="checkout__form">
+    {% if errors %}
+    <div class="alert" role="alert">
+      <strong>{% if errors.stock %}{{ errors.stock }}{% else %}Check the highlighted fields.{% endif %}</strong>
+      <span>Nothing was charged.</span>
+    </div>
+    {% endif %}
+
+    <fieldset class="panel">
+      <legend class="panel__title">Delivery</legend>
+      <div class="field-grid">
+        <label class="field field--wide">
+          <span>Full name</span>
+          <input class="input {% if errors.name %}input--error{% endif %}" name="name" value="{{ values.name }}" autocomplete="name">
+          {% if errors.name %}<em class="field__error">{{ errors.name }}</em>{% endif %}
+        </label>
+        <label class="field field--wide">
+          <span>Street address</span>
+          <input class="input {% if errors.line1 %}input--error{% endif %}" name="line1" value="{{ values.line1 }}" autocomplete="address-line1">
+          {% if errors.line1 %}<em class="field__error">{{ errors.line1 }}</em>{% endif %}
+        </label>
+        <label class="field">
+          <span>City</span>
+          <input class="input {% if errors.city %}input--error{% endif %}" name="city" value="{{ values.city }}" autocomplete="address-level2">
+          {% if errors.city %}<em class="field__error">{{ errors.city }}</em>{% endif %}
+        </label>
+        <label class="field">
+          <span>Postal code</span>
+          <input class="input {% if errors.postal %}input--error{% endif %}" name="postal" value="{{ values.postal }}" autocomplete="postal-code">
+          {% if errors.postal %}<em class="field__error">{{ errors.postal }}</em>{% endif %}
+        </label>
+        <label class="field">
+          <span>Country</span>
+          <input class="input {% if errors.country %}input--error{% endif %}" name="country" value="{{ values.country }}" autocomplete="country-name">
+          {% if errors.country %}<em class="field__error">{{ errors.country }}</em>{% endif %}
+        </label>
+        <label class="field">
+          <span>Email</span>
+          <input class="input {% if errors.email %}input--error{% endif %}" type="email" name="email" value="{{ values.email }}" autocomplete="email">
+          {% if errors.email %}<em class="field__error">{{ errors.email }}</em>{% endif %}
+        </label>
+      </div>
+    </fieldset>
+
+    <fieldset class="panel">
+      <legend class="panel__title">Payment</legend>
+      <p class="muted small panel__note">
+        Sandbox gateway. <strong>4242 4242 4242 4242</strong> is approved, any number starting
+        with <strong>4000</strong> is declined. No money moves and the card number is never stored.
+      </p>
+      {% if errors.card %}<p class="field__error">{{ errors.card }}</p>{% endif %}
+      <div class="field-grid">
+        <label class="field field--wide">
+          <span>Card number</span>
+          <input class="input {% if errors.card %}input--error{% endif %}" name="card_number" inputmode="numeric" placeholder="4242 4242 4242 4242" autocomplete="cc-number" data-card-input>
+        </label>
+        <label class="field">
+          <span>Month</span>
+          <input class="input" name="exp_month" inputmode="numeric" placeholder="12" maxlength="2" autocomplete="cc-exp-month">
+        </label>
+        <label class="field">
+          <span>Year</span>
+          <input class="input" name="exp_year" inputmode="numeric" placeholder="29" maxlength="4" autocomplete="cc-exp-year">
+        </label>
+        <label class="field">
+          <span>Security code</span>
+          <input class="input" name="cvc" inputmode="numeric" placeholder="123" maxlength="4" autocomplete="cc-csc">
+        </label>
+      </div>
+      <button class="link-button" type="button" data-fill-test-card>Use the test card</button>
+    </fieldset>
+  </div>
+
+  <aside class="summary">
+    <h2 class="summary__title">{{ items | length }} item{% if items | length != 1 %}s{% endif %}</h2>
+    <ul class="summary__items">
+      {% for item in items %}
+      <li>
+        <img src="{{ item.image }}" alt="" width="600" height="600">
+        <span>{{ item.name }} <em class="muted">x{{ item.quantity }}</em></span>
+        <span class="price">{{ (item.price_cents * item.quantity) | money }}</span>
+      </li>
+      {% endfor %}
+    </ul>
+    <dl class="summary__rows">
+      <div><dt>Subtotal</dt><dd>{{ subtotal | money }}</dd></div>
+      <div><dt>Shipping</dt><dd>{% if shipping %}{{ shipping | money }}{% else %}Free{% endif %}</dd></div>
+      <div class="summary__total"><dt>Total</dt><dd>{{ total | money }}</dd></div>
+    </dl>
+    <button class="btn btn--primary btn--block" type="submit">Place order</button>
+    <p class="muted small">Demo checkout: nothing is charged and nothing ships.</p>
+  </aside>
+</form>
+{% endblock %}

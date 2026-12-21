@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}KAYAN — objects for the desk and the home{% endblock %}
+{% block content %}
+<section class="hero">
+  <div class="shell hero__grid">
+    <div class="hero__copy">
+      <p class="eyebrow">Catalogue 2026</p>
+      <h1 class="display">Fewer things,<br>chosen properly.</h1>
+      <p class="lede">
+        KAYAN keeps a short list of audio, lighting and workspace pieces. Each one is here
+        because it holds up to daily use, not because it photographs well.
+      </p>
+      <div class="hero__actions">
+        <a class="btn btn--primary" href="{{ url_for('store.products') }}">Shop the catalogue</a>
+        <a class="btn btn--quiet" href="{{ url_for('store.about') }}">How the store is built</a>
+      </div>
+      <dl class="hero__facts">
+        <div><dt>Ships</dt><dd>2 working days</dd></div>
+        <div><dt>Returns</dt><dd>30 days, opened</dd></div>
+        <div><dt>Warranty</dt><dd>2 years</dd></div>
+      </dl>
+    </div>
+    <div class="hero__art">
+      {% if featured %}
+      <a class="hero__feature" href="{{ url_for('store.product', slug=featured[0].slug) }}">
+        <img src="{{ featured[0].image }}" alt="{{ featured[0].name }}" width="600" height="600">
+        <span class="hero__caption">
+          <span class="eyebrow">{{ featured[0].category_name }}</span>
+          <strong>{{ featured[0].name }}</strong>
+          <span class="price">{{ featured[0].price_cents | money }}</span>
+        </span>
+      </a>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+<section class="shell section">
+  <header class="section__head">
+    <h2 class="section__title">Picked for the desk</h2>
+    <a class="text-link" href="{{ url_for('store.products') }}">All products</a>
+  </header>
+  <div class="grid grid--4">
+    {% for product in featured %}{% include "partials/product_card.html" %}{% endfor %}
+  </div>
+</section>
+
+<section class="band">
+  <div class="shell band__inner">
+    <p class="eyebrow">Why this exists</p>
+    <p class="band__text">
+      Most stores ask you to compare forty versions of the same thing. This one asks you to
+      pick between four. The catalogue stays small so the descriptions can stay honest.
+    </p>
+  </div>
+</section>
+
+<section class="shell section">
+  <header class="section__head">
+    <h2 class="section__title">New in</h2>
+    <a class="text-link" href="{{ url_for('store.products', sort='newest') }}">See what changed</a>
+  </header>
+  <div class="grid grid--3">
+    {% for product in newest %}{% include "partials/product_card.html" %}{% endfor %}
+  </div>
+</section>
+{% endblock %}

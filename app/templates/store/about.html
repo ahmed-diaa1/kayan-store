@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}About — KAYAN{% endblock %}
+{% block content %}
+<section class="shell page-head">
+  <p class="eyebrow">About</p>
+  <h1 class="page-title">A store built as a piece of engineering</h1>
+  <p class="lede">KAYAN is a demonstration storefront: the catalogue, accounts, cart, checkout and admin tools are real code running on a real database. The payments are sandboxed and nothing ships.</p>
+</section>
+
+<div class="shell about">
+  <article class="panel">
+    <h2 class="panel__title">What is real</h2>
+    <ul class="ticks">
+      <li>Server-rendered pages, a JSON API and a SQLite database with a written schema.</li>
+      <li>Accounts with scrypt-hashed passwords, sessions that rotate on sign-in, and two roles.</li>
+      <li>A checkout that re-reads prices and stock from the database instead of trusting the form.</li>
+      <li>An admin area for products, stock, orders and an audit trail of every change.</li>
+      <li>An automated test suite covering the parts that break quietly.</li>
+    </ul>
+  </article>
+
+  <article class="panel">
+    <h2 class="panel__title">What is simulated</h2>
+    <ul class="ticks">
+      <li>Payment: a sandbox gateway validates the card number, expiry and code, then records an approval. No processor is contacted.</li>
+      <li>Shipping and delivery dates: fixed copy, no carrier integration.</li>
+      <li>Email receipts: described in the interface, not sent.</li>
+    </ul>
+  </article>
+
+  <article class="panel">
+    <h2 class="panel__title">How it is put together</h2>
+    <p class="muted">Flask on Python 3.12, SQLite with WAL, Jinja templates and about 40 lines of vanilla JavaScript. No CSS framework, no build step, no CDN: the page you see is the page the server sent.</p>
+    <p class="muted small">Written by Ahmed Diaa as a portfolio project. The repository has the schema, the tests and the screenshots.</p>
+  </article>
+</div>
+{% endblock %}

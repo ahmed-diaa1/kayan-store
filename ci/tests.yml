@@ -1,0 +1,20 @@
+# Kept outside .github/workflows on purpose: the repository token used to push
+# this project has no `workflow` scope. To enable it, copy this file to
+# .github/workflows/tests.yml and push with a token that can create workflows.
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements-dev.txt
+      - run: pytest -q

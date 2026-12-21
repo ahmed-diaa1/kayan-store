@@ -1,0 +1,51 @@
+{% extends "admin/layout.html" %}
+{% block title %}Products — KAYAN admin{% endblock %}
+{% block admin %}
+<header class="admin__head">
+  <h1 class="page-title">Products</h1>
+  <div class="admin__head-actions">
+    <form class="search-inline" method="get" action="{{ url_for('admin.products') }}">
+      <input class="input" type="search" name="q" value="{{ q }}" placeholder="Search products">
+      <button class="btn btn--ghost btn--sm" type="submit">Search</button>
+    </form>
+    <a class="btn btn--primary btn--sm" href="{{ url_for('admin.product_new') }}">New product</a>
+  </div>
+</header>
+
+<table class="table">
+  <thead>
+    <tr><th>Product</th><th>Category</th><th class="right">Price</th><th>Stock</th><th></th></tr>
+  </thead>
+  <tbody>
+    {% for product in products %}
+    <tr>
+      <td>
+        <div class="table-product">
+          <img src="{{ product.image }}" alt="" width="600" height="600">
+          <div>
+            <strong>{{ product.name }}</strong>
+            <span class="muted small">{{ product.slug }}</span>
+          </div>
+        </div>
+      </td>
+      <td class="muted">{{ product.category_name }}</td>
+      <td class="right price">{{ product.price_cents | money }}</td>
+      <td>
+        <form class="stock-form" method="post" action="{{ url_for('admin.product_stock', pid=product.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <input class="input input--tiny" type="number" name="stock" value="{{ product.stock }}" min="0" max="100000" aria-label="Stock for {{ product.name }}">
+          <button class="link-button" type="submit">Save</button>
+        </form>
+      </td>
+      <td class="right">
+        <a class="text-link" href="{{ url_for('admin.product_edit', pid=product.id) }}">Edit</a>
+        <form class="inline-form" method="post" action="{{ url_for('admin.product_delete', pid=product.id) }}" data-confirm="Remove {{ product.name }}?">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button class="link-button link-button--muted" type="submit">Delete</button>
+        </form>
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

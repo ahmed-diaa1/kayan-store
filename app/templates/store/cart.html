@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Your bag — KAYAN{% endblock %}
+{% block content %}
+<section class="shell page-head">
+  <p class="eyebrow">Your bag</p>
+  <h1 class="page-title">{% if items %}Ready when you are{% else %}Nothing in here yet{% endif %}</h1>
+</section>
+
+<div class="shell cart">
+  {% if items %}
+  <div class="cart__lines">
+    {% for item in items %}
+    <article class="line">
+      <a class="line__media" href="{{ url_for('store.product', slug=item.slug) }}">
+        <img src="{{ item.image }}" alt="" width="600" height="600">
+      </a>
+      <div class="line__body">
+        <h2 class="line__title"><a href="{{ url_for('store.product', slug=item.slug) }}">{{ item.name }}</a></h2>
+        <p class="muted small">{{ item.category_name }}</p>
+        <form class="line__qty" method="post" action="{{ url_for('store.cart_update') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <input type="hidden" name="product_id" value="{{ item.id }}">
+          <div class="qty" data-qty>
+            <button type="button" class="qty__btn" data-qty-down aria-label="Fewer">-</button>
+            <input class="qty__input" type="number" name="quantity" value="{{ item.quantity }}" min="1" max="{{ [20, item.stock] | min }}" aria-label="Quantity">
+            <button type="button" class="qty__btn" data-qty-up aria-label="More">+</button>
+          </div>
+          <button class="link-button" type="submit">Update</button>
+        </form>
+      </div>
+      <div class="line__end">
+        <span class="price">{{ (item.price_cents * item.quantity) | money }}</span>
+        <form method="post" action="{{ url_for('store.cart_remove') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <input type="hidden" name="product_id" value="{{ item.id }}">
+          <button class="link-button link-button--muted" type="submit">Remove</button>
+        </form>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+
+  <aside class="summary">
+    <h2 class="summary__title">Order summary</h2>
+    <dl class="summary__rows">
+      <div><dt>Subtotal</dt><dd>{{ subtotal | money }}</dd></div>
+      <div><dt>Shipping</dt><dd>{% if shipping %}{{ shipping | money }}{% else %}Free{% endif %}</dd></div>
+      <div class="summary__total"><dt>Total</dt><dd>{{ (subtotal + shipping) | money }}</dd></div>
+    </dl>
+    <p class="muted small">Free shipping over {{ free_at | money }}.</p>
+    <a class="btn btn--primary btn--block" href="{{ url_for('store.checkout') }}">Checkout</a>
+    <a class="text-link" href="{{ url_for('store.products') }}">Keep shopping</a>
+  </aside>
+  {% else %}
+  <div class="empty">
+    <p class="muted">Add something from the catalogue and it will show up here.</p>
+    <a class="btn btn--primary" href="{{ url_for('store.products') }}">Browse products</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,19 @@
+services:
+  web:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      # Set these in a .env file next to this one (see .env.example).
+      SECRET_KEY: ${SECRET_KEY:?set SECRET_KEY in .env}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      DATABASE: /data/kayan.sqlite3
+      COOKIE_SECURE: "0"
+      TRUST_PROXY: "1"
+    volumes:
+      - kayan-data:/data
+    restart: unless-stopped
+
+volumes:
+  kayan-data:

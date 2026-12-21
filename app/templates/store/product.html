@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}{{ product.name }} — KAYAN{% endblock %}
+{% block description %}{{ product.summary }}{% endblock %}
+{% block content %}
+<div class="shell breadcrumb">
+  <a href="{{ url_for('store.products') }}">Shop</a>
+  <span aria-hidden="true">/</span>
+  <a href="{{ url_for('store.products', category=product.category_slug) }}">{{ product.category_name }}</a>
+  <span aria-hidden="true">/</span>
+  <span>{{ product.name }}</span>
+</div>
+
+<section class="shell product">
+  <div class="product__media">
+    <img src="{{ product.image }}" alt="{{ product.name }}" width="600" height="600">
+  </div>
+
+  <div class="product__info">
+    <p class="eyebrow">{{ product.category_name }}</p>
+    <h1 class="product__title">{{ product.name }}</h1>
+    <p class="product__price">{{ product.price_cents | money }}</p>
+    <p class="lede">{{ product.summary }}</p>
+
+    <p class="product__stock {% if product.stock <= 0 %}product__stock--out{% elif product.stock <= 5 %}product__stock--low{% endif %}">
+      {% if product.stock <= 0 %}Out of stock
+      {% elif product.stock <= 5 %}Only {{ product.stock }} left
+      {% else %}In stock{% endif %}
+    </p>
+
+    <form class="buy" method="post" action="{{ url_for('store.cart_add') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="product_id" value="{{ product.id }}">
+      <input type="hidden" name="go" value="cart">
+      <div class="qty" data-qty>
+        <button type="button" class="qty__btn" data-qty-down aria-label="Fewer">-</button>
+        <input class="qty__input" type="number" name="quantity" value="1" min="1" max="{{ [20, product.stock] | min }}" aria-label="Quantity">
+        <button type="button" class="qty__btn" data-qty-up aria-label="More">+</button>
+      </div>
+      <button class="btn btn--primary buy__btn" type="submit" {% if product.stock <= 0 %}disabled{% endif %}>
+        {% if product.stock <= 0 %}Sold out{% else %}Add to bag{% endif %}
+      </button>
+    </form>
+
+    <div class="product__copy">
+      <p>{{ product.description }}</p>
+    </div>
+
+    {% if specs %}
+    <dl class="specs">
+      {% for pair in specs %}
+      <div><dt>{{ pair[0] }}</dt><dd>{{ pair[1] }}</dd></div>
+      {% endfor %}
+    </dl>
+    {% endif %}
+  </div>
+</section>
+
+{% if related %}
+<section class="shell section">
+  <header class="section__head">
+    <h2 class="section__title">Also in {{ product.category_name }}</h2>
+  </header>
+  <div class="grid grid--3">
+    {% for product in related %}{% include "partials/product_card.html" %}{% endfor %}
+  </div>
+</section>
+{% endif %}
+{% endblock %}

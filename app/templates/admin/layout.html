@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block body_class %}admin-body{% endblock %}
+{% block content %}
+<div class="shell admin">
+  <aside class="admin__nav">
+    <p class="eyebrow">Store admin</p>
+    <nav aria-label="Admin">
+      <a href="{{ url_for('admin.dashboard') }}" class="{% if request.endpoint == 'admin.dashboard' %}is-current{% endif %}">Overview</a>
+      <a href="{{ url_for('admin.products') }}" class="{% if request.endpoint in ['admin.products', 'admin.product_edit', 'admin.product_new'] %}is-current{% endif %}">Products</a>
+      <a href="{{ url_for('admin.orders') }}" class="{% if request.endpoint in ['admin.orders', 'admin.order'] %}is-current{% endif %}">Orders</a>
+      <a href="{{ url_for('admin.audit_log') }}" class="{% if request.endpoint == 'admin.audit_log' %}is-current{% endif %}">Audit log</a>
+    </nav>
+    <p class="muted small">Signed in as {{ current_user.email }}</p>
+  </aside>
+  <div class="admin__main">
+    {% block admin %}{% endblock %}
+  </div>
+</div>
+{% endblock %}

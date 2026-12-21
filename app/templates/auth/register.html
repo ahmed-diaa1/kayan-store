@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Create an account — KAYAN{% endblock %}
+{% block content %}
+<section class="shell auth">
+  <div class="auth__card">
+    <p class="eyebrow">Account</p>
+    <h1 class="page-title">Create an account</h1>
+    <p class="muted small">Keeps your orders together. Ten characters minimum, no other rules to memorise.</p>
+    <form method="post" action="{{ url_for('auth.register') }}" class="stack">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label class="field">
+        <span>Name</span>
+        <input class="input {% if errors.name %}input--error{% endif %}" name="name" value="{{ values.name }}" autocomplete="name">
+        {% if errors.name %}<em class="field__error">{{ errors.name }}</em>{% endif %}
+      </label>
+      <label class="field">
+        <span>Email</span>
+        <input class="input {% if errors.email %}input--error{% endif %}" type="email" name="email" value="{{ values.email }}" autocomplete="email">
+        {% if errors.email %}<em class="field__error">{{ errors.email }}</em>{% endif %}
+      </label>
+      <label class="field">
+        <span>Password</span>
+        <input class="input {% if errors.password %}input--error{% endif %}" type="password" name="password" autocomplete="new-password">
+        {% if errors.password %}<em class="field__error">{{ errors.password }}</em>{% endif %}
+      </label>
+      <label class="field">
+        <span>Repeat password</span>
+        <input class="input {% if errors.confirm %}input--error{% endif %}" type="password" name="confirm" autocomplete="new-password">
+        {% if errors.confirm %}<em class="field__error">{{ errors.confirm }}</em>{% endif %}
+      </label>
+      <button class="btn btn--primary btn--block" type="submit">Create account</button>
+    </form>
+    <p class="muted small">Already have one? <a class="text-link" href="{{ url_for('auth.login') }}">Sign in</a>.</p>
+  </div>
+</section>
+{% endblock %}

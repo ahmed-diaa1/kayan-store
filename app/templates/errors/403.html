@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}403 — KAYAN{% endblock %}
+{% block content %}
+<section class="shell empty empty--page">
+  <p class="eyebrow">Error 403</p>
+  <h1 class="page-title">
+    {% if code == 400 %}That request did not look right
+    {% elif code == 403 %}That area is for the store admin
+    {% elif code == 404 %}Nothing at this address
+    {% else %}Something broke on our side{% endif %}
+  </h1>
+  <p class="lede">
+    {% if code == 400 %}The form may have expired. Go back, reload the page and try again.
+    {% elif code == 403 %}Your account does not have the role this page asks for.
+    {% elif code == 404 %}The link may be old, or the product may be gone from the catalogue.
+    {% else %}The error was logged. Nothing was charged and no order was created.{% endif %}
+  </p>
+  <a class="btn btn--primary" href="{{ url_for('store.home') }}">Back to the store</a>
+</section>
+{% endblock %}

@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Your orders — KAYAN{% endblock %}
+{% block content %}
+<section class="shell page-head">
+  <p class="eyebrow">Account</p>
+  <h1 class="page-title">Your orders</h1>
+  <p class="lede">{{ current_user.name }} · {{ current_user.email }}</p>
+</section>
+
+<div class="shell">
+  {% if orders %}
+  <table class="table">
+    <thead>
+      <tr><th>Order</th><th>Date</th><th>Status</th><th class="right">Total</th><th></th></tr>
+    </thead>
+    <tbody>
+      {% for order in orders %}
+      <tr>
+        <td><strong>{{ order.number }}</strong></td>
+        <td class="muted">{{ order.created_at[:10] }}</td>
+        <td><span class="tag tag--{{ order.status }}">{{ order.status }}</span></td>
+        <td class="right price">{{ order.total_cents | money }}</td>
+        <td class="right"><a class="text-link" href="{{ url_for('store.order', number=order.number) }}">View</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty">
+    <p class="muted">No orders yet.</p>
+    <a class="btn btn--primary" href="{{ url_for('store.products') }}">Browse products</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

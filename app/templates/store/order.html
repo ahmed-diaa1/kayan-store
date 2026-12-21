@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Order {{ order.number }} — KAYAN{% endblock %}
+{% block content %}
+<section class="shell confirmation">
+  <div class="confirmation__head">
+    <p class="eyebrow">Order placed</p>
+    <h1 class="page-title">Thank you, {{ order.ship_name.split(' ')[0] }}</h1>
+    <p class="lede">Order <strong>{{ order.number }}</strong> is confirmed. A receipt is on its way to {{ order.email }}.</p>
+  </div>
+
+  <ol class="steps">
+    <li class="steps__item is-done"><span>Paid</span></li>
+    <li class="steps__item {% if order.status == 'shipped' %}is-done{% endif %}"><span>Packed</span></li>
+    <li class="steps__item {% if order.status == 'shipped' %}is-done{% endif %}"><span>Shipped</span></li>
+  </ol>
+
+  <div class="confirmation__grid">
+    <div class="panel">
+      <h2 class="panel__title">Items</h2>
+      <ul class="order-items">
+        {% for item in items %}
+        <li>
+          <span>{{ item.name }} <em class="muted">x{{ item.quantity }}</em></span>
+          <span class="price">{{ (item.unit_price_cents * item.quantity) | money }}</span>
+        </li>
+        {% endfor %}
+      </ul>
+      <dl class="summary__rows">
+        <div><dt>Subtotal</dt><dd>{{ order.subtotal_cents | money }}</dd></div>
+        <div><dt>Shipping</dt><dd>{% if order.shipping_cents %}{{ order.shipping_cents | money }}{% else %}Free{% endif %}</dd></div>
+        <div class="summary__total"><dt>Total</dt><dd>{{ order.total_cents | money }}</dd></div>
+      </dl>
+    </div>
+
+    <div class="panel">
+      <h2 class="panel__title">Delivery</h2>
+      <address class="address">
+        {{ order.ship_name }}<br>
+        {{ order.ship_line1 }}<br>
+        {{ order.ship_city }} {{ order.ship_postal }}<br>
+        {{ order.ship_country }}
+      </address>
+      <h2 class="panel__title">Payment</h2>
+      <p class="muted">{{ order.card_brand }} ending {{ order.card_last4 }} · sandbox approval</p>
+      <p class="muted small">Placed {{ order.created_at[:10] }}</p>
+    </div>
+  </div>
+
+  <div class="confirmation__actions">
+    <a class="btn btn--primary" href="{{ url_for('store.products') }}">Continue shopping</a>
+    <a class="text-link" href="{{ url_for('store.account_orders') }}">See all your orders</a>
+  </div>
+</section>
+{% endblock %}

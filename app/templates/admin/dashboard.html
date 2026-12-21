@@ -1,0 +1,76 @@
+{% extends "admin/layout.html" %}
+{% block title %}Overview — KAYAN admin{% endblock %}
+{% block admin %}
+<header class="admin__head">
+  <h1 class="page-title">Overview</h1>
+  <a class="btn btn--primary btn--sm" href="{{ url_for('admin.product_new') }}">New product</a>
+</header>
+
+<div class="kpis">
+  <div class="kpi"><span class="kpi__label">Revenue</span><strong class="kpi__value">{{ stats.revenue | money }}</strong><span class="muted small">all non-cancelled orders</span></div>
+  <div class="kpi"><span class="kpi__label">Orders</span><strong class="kpi__value">{{ stats.orders }}</strong><span class="muted small">lifetime</span></div>
+  <div class="kpi"><span class="kpi__label">Customers</span><strong class="kpi__value">{{ stats.customers }}</strong><span class="muted small">registered</span></div>
+  <div class="kpi"><span class="kpi__label">Low stock</span><strong class="kpi__value">{{ stats.low_stock }}</strong><span class="muted small">five units or fewer</span></div>
+</div>
+
+<div class="admin__grid">
+  <section class="panel">
+    <header class="panel__head">
+      <h2 class="panel__title">Recent orders</h2>
+      <a class="text-link" href="{{ url_for('admin.orders') }}">All orders</a>
+    </header>
+    {% if orders %}
+    <table class="table table--tight">
+      <thead><tr><th>Order</th><th>Customer</th><th>Status</th><th class="right">Total</th></tr></thead>
+      <tbody>
+        {% for order in orders %}
+        <tr>
+          <td><a class="text-link" href="{{ url_for('admin.order', number=order.number) }}">{{ order.number }}</a></td>
+          <td class="muted">{{ order.email }}</td>
+          <td><span class="tag tag--{{ order.status }}">{{ order.status }}</span></td>
+          <td class="right price">{{ order.total_cents | money }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="muted">No orders yet.</p>
+    {% endif %}
+  </section>
+
+  <section class="panel">
+    <header class="panel__head">
+      <h2 class="panel__title">Needs restocking</h2>
+      <a class="text-link" href="{{ url_for('admin.products') }}">Products</a>
+    </header>
+    <ul class="plain stock-list">
+      {% for product in low_stock %}
+      <li>
+        <span>{{ product.name }}</span>
+        <span class="tag {% if product.stock == 0 %}tag--cancelled{% endif %}">{{ product.stock }} left</span>
+      </li>
+      {% else %}
+      <li class="muted">Everything is above five units.</li>
+      {% endfor %}
+    </ul>
+  </section>
+</div>
+
+<section class="panel">
+  <header class="panel__head">
+    <h2 class="panel__title">Latest activity</h2>
+    <a class="text-link" href="{{ url_for('admin.audit_log') }}">Full log</a>
+  </header>
+  <ul class="timeline">
+    {% for row in audit %}
+    <li>
+      <span class="timeline__time">{{ row.ts[11:16] }}</span>
+      <span class="timeline__action">{{ row.action }}</span>
+      <span class="muted small">{{ row.actor }}{% if row.entity %} · {{ row.entity }} {{ row.entity_id }}{% endif %}{% if row.detail %} · {{ row.detail }}{% endif %}</span>
+    </li>
+    {% else %}
+    <li class="muted">Nothing logged yet.</li>
+    {% endfor %}
+  </ul>
+</section>
+{% endblock %}
