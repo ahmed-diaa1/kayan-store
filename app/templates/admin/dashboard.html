@@ -2,16 +2,35 @@
 {% block title %}Overview — KAYAN admin{% endblock %}
 {% block admin %}
 <header class="admin__head">
-  <h1 class="page-title">Overview</h1>
+  <div>
+    <h1 class="page-title">Overview</h1>
+    <p class="muted small">Every number here is read from the database on this request.</p>
+  </div>
   <a class="btn btn--primary btn--sm" href="{{ url_for('admin.product_new') }}">New product</a>
 </header>
 
 <div class="kpis">
-  <div class="kpi"><span class="kpi__label">Revenue</span><strong class="kpi__value">{{ stats.revenue | money }}</strong><span class="muted small">all non-cancelled orders</span></div>
-  <div class="kpi"><span class="kpi__label">Orders</span><strong class="kpi__value">{{ stats.orders }}</strong><span class="muted small">lifetime</span></div>
-  <div class="kpi"><span class="kpi__label">Customers</span><strong class="kpi__value">{{ stats.customers }}</strong><span class="muted small">registered</span></div>
-  <div class="kpi"><span class="kpi__label">Low stock</span><strong class="kpi__value">{{ stats.low_stock }}</strong><span class="muted small">five units or fewer</span></div>
+  <div class="kpi"><span class="kpi__label">Revenue</span><strong class="kpi__value">{{ stats.revenue | money }}</strong><span class="muted small">non-cancelled orders</span></div>
+  <div class="kpi"><span class="kpi__label">Orders</span><strong class="kpi__value">{{ stats.orders }}</strong><span class="muted small">{{ statuses.paid }} paid · {{ statuses.shipped }} shipped · {{ statuses.cancelled }} cancelled</span></div>
+  <div class="kpi"><span class="kpi__label">Average order</span><strong class="kpi__value">{{ stats.average_order | money }}</strong><span class="muted small">revenue ÷ orders</span></div>
+  <div class="kpi"><span class="kpi__label">Customers</span><strong class="kpi__value">{{ stats.customers }}</strong><span class="muted small">{{ stats.products }} products · {{ stats.low_stock }} low on stock</span></div>
 </div>
+
+<section class="panel">
+  <header class="panel__head">
+    <h2 class="panel__title">Revenue, last 14 days</h2>
+    <span class="muted small">best day {{ peak | money }}</span>
+  </header>
+  <svg class="chart" viewBox="0 0 700 170" role="img" aria-label="Revenue by day for the last fourteen days">
+    <line x1="0" y1="150" x2="700" y2="150" stroke="#d8d2c4" stroke-width="1"/>
+    {% for day in days %}
+    {% set height = (day.cents / peak * 120) | round(1) %}
+    {% set x = loop.index0 * 50 + 12 %}
+    <rect x="{{ x }}" y="{{ 150 - height }}" width="26" height="{{ height if height > 1 else 1 }}" rx="3" fill="#14130f"></rect>
+    <text x="{{ x + 13 }}" y="166" text-anchor="middle" font-size="9" fill="#6f6a5e">{{ day.day[5:] }}</text>
+    {% endfor %}
+  </svg>
+</section>
 
 <div class="admin__grid">
   <section class="panel">
@@ -19,38 +38,81 @@
       <h2 class="panel__title">Recent orders</h2>
       <a class="text-link" href="{{ url_for('admin.orders') }}">All orders</a>
     </header>
-    {% if orders %}
     <table class="table table--tight">
       <thead><tr><th>Order</th><th>Customer</th><th>Status</th><th class="right">Total</th></tr></thead>
       <tbody>
         {% for order in orders %}
         <tr>
           <td><a class="text-link" href="{{ url_for('admin.order', number=order.number) }}">{{ order.number }}</a></td>
-          <td class="muted">{{ order.email }}</td>
+          <td class="muted">{{ order.ship_name }}<br><span class="small">{{ order.created_at[:10] }}</span></td>
           <td><span class="tag tag--{{ order.status }}">{{ order.status }}</span></td>
           <td class="right price">{{ order.total_cents | money }}</td>
         </tr>
         {% endfor %}
       </tbody>
     </table>
-    {% else %}
-    <p class="muted">No orders yet.</p>
-    {% endif %}
+  </section>
+
+  <div class="admin__stack">
+    <section class="panel">
+      <header class="panel__head">
+        <h2 class="panel__title">Best sellers</h2>
+        <a class="text-link" href="{{ url_for('admin.products') }}">Products</a>
+      </header>
+      <ul class="plain stock-list">
+        {% for product in top %}
+        <li><span>{{ product.name }}</span><span class="muted small">{{ product.sold | thousands }} sold</span></li>
+        {% endfor %}
+      </ul>
+    </section>
+
+    <section class="panel">
+      <header class="panel__head">
+        <h2 class="panel__title">Needs restocking</h2>
+        <a class="text-link" href="{{ url_for('admin.products') }}">Products</a>
+      </header>
+      <ul class="plain stock-list">
+        {% for product in low_stock %}
+        <li><span>{{ product.name }}</span><span class="tag {% if product.stock == 0 %}tag--cancelled{% endif %}">{{ product.stock }} left</span></li>
+        {% else %}
+        <li class="muted">Everything is above five units.</li>
+        {% endfor %}
+      </ul>
+    </section>
+  </div>
+</div>
+
+<div class="admin__grid">
+  <section class="panel">
+    <header class="panel__head">
+      <h2 class="panel__title">Latest reviews</h2>
+    </header>
+    <ul class="timeline">
+      {% for review in reviews %}
+      <li>
+        <span class="timeline__action">{{ review.rating }} stars</span>
+        <span>{{ review.title }}</span>
+        <span class="muted small">{{ review.author }} on {{ review.product_name }} · {{ review.created_at[:10] }}</span>
+      </li>
+      {% else %}
+      <li class="muted">No reviews yet.</li>
+      {% endfor %}
+    </ul>
   </section>
 
   <section class="panel">
     <header class="panel__head">
-      <h2 class="panel__title">Needs restocking</h2>
-      <a class="text-link" href="{{ url_for('admin.products') }}">Products</a>
+      <h2 class="panel__title">Messages</h2>
+      <a class="text-link" href="{{ url_for('admin.messages') }}">{{ unread }} unread</a>
     </header>
-    <ul class="plain stock-list">
-      {% for product in low_stock %}
+    <ul class="timeline">
+      {% for message in messages %}
       <li>
-        <span>{{ product.name }}</span>
-        <span class="tag {% if product.stock == 0 %}tag--cancelled{% endif %}">{{ product.stock }} left</span>
+        <span class="timeline__action">{{ message.subject }}</span>
+        <span class="muted small">{{ message.name }} · {{ message.created_at[:10] }}{% if not message.handled %} · waiting{% endif %}</span>
       </li>
       {% else %}
-      <li class="muted">Everything is above five units.</li>
+      <li class="muted">No messages yet.</li>
       {% endfor %}
     </ul>
   </section>

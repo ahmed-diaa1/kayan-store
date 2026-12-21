@@ -218,8 +218,8 @@ def create_order(*, user_id, cart_id, email, items, ship, card, subtotal, shippi
         order_id = cur.lastrowid
         for item in items:
             updated = conn.execute(
-                "UPDATE products SET stock = stock - ? WHERE id = ? AND stock >= ?",
-                (item["quantity"], item["id"], item["quantity"]),
+                "UPDATE products SET stock = stock - ?, sold = sold + ? WHERE id = ? AND stock >= ?",
+                (item["quantity"], item["quantity"], item["id"], item["quantity"]),
             )
             if updated.rowcount != 1:
                 raise ValueError(f"{item['name']} just sold out")
@@ -277,3 +277,101 @@ def audit(actor, action, entity="", entity_id="", detail=""):
 
 def recent_audit(limit=12):
     return query("SELECT * FROM audit_log ORDER BY id DESC LIMIT ?", (limit,))
+
+
+# --- reviews --------------------------------------------------------------
+
+def ratings_map(product_ids):
+    """Average rating and count for a page of products, in one query."""
+    ids = list({p for p in product_ids if p})
+    if not ids:
+        return {}
+    marks = ",".join("?" for _ in ids)
+    rows = query(
+        f"""SELECT product_id, AVG(rating) AS average, COUNT(*) AS n
+            FROM reviews WHERE product_id IN ({marks}) GROUP BY product_id""",
+        tuple(ids),
+    )
+    return {row["product_id"]: (row["average"], row["n"]) for row in rows}
+
+
+def rating_summary(product_id):
+    rows = query(
+        "SELECT rating, COUNT(*) AS n FROM reviews WHERE product_id = ? GROUP BY rating",
+        (product_id,),
+    )
+    counts = {star: 0 for star in range(1, 6)}
+    for row in rows:
+        counts[row["rating"]] = row["n"]
+    total = sum(counts.values())
+    average = sum(star * n for star, n in counts.items()) / total if total else 0
+    return {"average": average, "count": total, "counts": counts}
+
+
+def reviews_for(product_id, limit=10):
+    return query(
+        """SELECT author, rating, title, body, created_at FROM reviews
+           WHERE product_id = ? ORDER BY created_at DESC, id DESC LIMIT ?""",
+        (product_id, limit),
+    )
+
+
+def add_review(product_id, user_id, author, rating, title, body):
+    return execute(
+        """INSERT INTO reviews (product_id, user_id, author, rating, title, body)
+           VALUES (?, ?, ?, ?, ?, ?)""",
+        (product_id, user_id, author, rating, title, body),
+    )
+
+
+def recent_reviews(limit=5):
+    return query(
+        """SELECT r.*, p.name AS product_name, p.slug FROM reviews r
+           JOIN products p ON p.id = r.product_id
+           ORDER BY r.id DESC LIMIT ?""",
+        (limit,),
+    )
+
+
+# --- admin analytics ------------------------------------------------------
+
+def top_products(limit=5):
+    return query(
+        "SELECT name, slug, sold, price_cents FROM products ORDER BY sold DESC LIMIT ?",
+        (limit,),
+    )
+
+
+def revenue_by_day(days=14):
+    rows = query(
+        """SELECT substr(created_at, 1, 10) AS day,
+                  COALESCE(SUM(total_cents), 0) AS cents,
+                  COUNT(*) AS orders
+           FROM orders WHERE status != 'cancelled'
+           GROUP BY day ORDER BY day DESC LIMIT ?""",
+        (days,),
+    )
+    return list(reversed(rows))
+
+
+def status_breakdown():
+    rows = query("SELECT status, COUNT(*) AS n FROM orders GROUP BY status")
+    counts = {"paid": 0, "shipped": 0, "cancelled": 0}
+    for row in rows:
+        counts[row["status"]] = row["n"]
+    return counts
+
+
+def add_contact(name, email, subject, message):
+    return execute(
+        "INSERT INTO contact_messages (name, email, subject, message) VALUES (?, ?, ?, ?)",
+        (name, email, subject, message),
+    )
+
+
+def recent_messages(limit=5):
+    return query("SELECT * FROM contact_messages ORDER BY id DESC LIMIT ?", (limit,))
+
+
+def unread_messages():
+    return query("SELECT COUNT(*) AS n FROM contact_messages WHERE handled = 0", one=True)["n"]

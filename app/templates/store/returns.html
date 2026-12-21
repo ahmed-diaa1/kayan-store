@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Returns and delivery — KAYAN{% endblock %}
+{% block content %}
+<section class="shell page-head">
+  <p class="eyebrow">Help</p>
+  <h1 class="page-title">Returns and delivery</h1>
+  <p class="lede">The short version: thirty days, opened is fine, and we pay the return postage if the fault is ours.</p>
+</section>
+
+<div class="shell legal">
+  <article class="panel">
+    <h2 class="panel__title">Delivery</h2>
+    <p class="muted">Orders placed before 14:00 are packed the same working day and leave the studio within two working days. Cairo and Giza arrive in one to two days; the rest of Egypt in two to four; international orders in four to nine, depending on customs.</p>
+    <p class="muted">Shipping is $9, and free over $150. Everything ships tracked, and the tracking number goes out with the dispatch email.</p>
+  </article>
+
+  <article class="panel">
+    <h2 class="panel__title">Returns</h2>
+    <p class="muted">You have thirty days from delivery to send anything back, opened or not, as long as it is complete. Write to orders@kayan.example with the order number and we will send a return label.</p>
+    <p class="muted">Refunds go back to the card used, within five working days of the parcel arriving. Original shipping is refunded when the item is faulty or we sent the wrong thing; otherwise it is not.</p>
+    <ul class="ticks">
+      <li>Faulty on arrival: we cover postage both ways and replace or refund.</li>
+      <li>Changed your mind: you cover the return postage, the item must be complete.</li>
+      <li>Made to order pieces: these are marked on the product page and cannot be returned unless faulty.</li>
+    </ul>
+  </article>
+
+  <article class="panel">
+    <h2 class="panel__title">Warranty</h2>
+    <p class="muted">Two years on everything electrical, five on furniture frames. Wear on consumable parts, such as headphone pads and lamp bulbs, is not covered, but we stock replacements for both.</p>
+  </article>
+</div>
+{% endblock %}

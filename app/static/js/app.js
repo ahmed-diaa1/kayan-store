@@ -58,3 +58,12 @@
     });
   });
 })();
+
+// Rating distribution bars: the width arrives as a data attribute so the page
+// still carries no inline styles (the CSP forbids them).
+document.querySelectorAll(".rating-bars__fill").forEach(function (bar) {
+  var width = parseFloat(bar.getAttribute("data-width") || "0");
+  if (width > 0) {
+    bar.style.width = Math.max(3, Math.min(100, width)) + "%";
+  }
+});

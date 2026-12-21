@@ -8,9 +8,10 @@ from flask import (
 from . import payments
 from .money import FREE_SHIPPING_CENTS, money, shipping_for
 from .repo import (
-    add_to_cart, audit, cart_for, cart_items, cart_totals, categories, create_order,
-    list_products, order_by_number, order_items, orders_for_user, price_bounds,
-    product_by_id, product_by_slug, related_products, set_cart_quantity, specs_of,
+    add_contact, add_review, add_to_cart, audit, cart_for, cart_items, cart_totals, categories,
+    create_order, list_products, order_by_number, order_items, orders_for_user, price_bounds,
+    product_by_id, product_by_slug, rating_summary, ratings_map, related_products,
+    reviews_for, set_cart_quantity, specs_of,
 )
 from .security import current_user, login_required
 
@@ -43,7 +44,8 @@ def _remember_cart(response, row):
 def home():
     featured, _ = list_products(featured=1, sort="curated", per_page=4)
     newest, _ = list_products(sort="newest", per_page=3)
-    return render_template("store/home.html", featured=featured, newest=newest)
+    ratings = ratings_map([p["id"] for p in list(featured) + list(newest)])
+    return render_template("store/home.html", featured=featured, newest=newest, ratings=ratings)
 
 
 def _int_arg(name, default=None):
@@ -73,11 +75,13 @@ def products():
 
     rows, total = list_products(q=q, cats=cats, lo=lo, hi=hi, sort=sort, page=page, per_page=PER_PAGE)
     pages = max(1, (total + PER_PAGE - 1) // PER_PAGE)
+    ratings = ratings_map([row["id"] for row in rows])
     lo_bound, hi_bound = price_bounds()
     return render_template(
         "store/products.html",
         products=rows, total=total, page=page, pages=pages, q=q, cats=cats,
         lo=lo, hi=hi, sort=sort, categories=categories(), lo_bound=lo_bound, hi_bound=hi_bound,
+        ratings=ratings,
     )
 
 
@@ -86,10 +90,65 @@ def product(slug):
     row = product_by_slug(slug)
     if row is None:
         abort(404)
+    user = current_user()
+    already = None
+    if user:
+        from .db import query
+
+        already = query(
+            "SELECT 1 FROM reviews WHERE product_id = ? AND user_id = ?", (row["id"], user["id"]), one=True
+        )
     return render_template(
         "store/product.html",
         product=row, specs=specs_of(row), related=related_products(row),
+        summary=rating_summary(row["id"]), reviews=reviews_for(row["id"]),
+        can_review=user is not None and already is None, review_errors={}, review_values={},
     )
+
+
+@bp.post("/product/<slug>/review")
+@login_required
+def add_product_review(slug):
+    row = product_by_slug(slug)
+    if row is None:
+        abort(404)
+    user = current_user()
+    from .db import query
+
+    if query("SELECT 1 FROM reviews WHERE product_id = ? AND user_id = ?", (row["id"], user["id"]), one=True):
+        flash("You have already reviewed this product.", "info")
+        return redirect(url_for("store.product", slug=slug))
+
+    values = {
+        "rating": request.form.get("rating", ""),
+        "title": (request.form.get("title") or "").strip()[:80],
+        "body": (request.form.get("body") or "").strip()[:2000],
+    }
+    errors = {}
+    try:
+        rating = int(values["rating"])
+        if not 1 <= rating <= 5:
+            raise ValueError
+    except (TypeError, ValueError):
+        rating = 0
+        errors["rating"] = "Pick a rating from one to five stars."
+    if len(values["title"]) < 3:
+        errors["title"] = "Give the review a short title."
+    if len(values["body"]) < 10:
+        errors["body"] = "Write a sentence or two."
+
+    if errors:
+        return render_template(
+            "store/product.html",
+            product=row, specs=specs_of(row), related=related_products(row),
+            summary=rating_summary(row["id"]), reviews=reviews_for(row["id"]),
+            can_review=True, review_errors=errors, review_values=values,
+        ), 400
+
+    add_review(row["id"], user["id"], user["name"], rating, values["title"], values["body"])
+    audit(user, "review.create", "product", row["id"], f"{rating} stars")
+    flash("Thank you, your review is up.", "success")
+    return redirect(url_for("store.product", slug=slug))
 
 
 @bp.get("/cart")
@@ -261,3 +320,39 @@ def account_orders():
 @bp.get("/about")
 def about():
     return render_template("store/about.html")
+
+
+@bp.route("/contact", methods=("GET", "POST"))
+def contact():
+    values = {"name": "", "email": "", "subject": "", "message": ""}
+    errors = {}
+    if request.method == "POST":
+        values = {k: (request.form.get(k) or "").strip()[:2000] for k in values}
+        if len(values["name"]) < 2:
+            errors["name"] = "Tell us your name."
+        from .security import email_problem
+
+        problem = email_problem(values["email"])
+        if problem:
+            errors["email"] = problem
+        if len(values["subject"]) < 3:
+            errors["subject"] = "Add a subject."
+        if len(values["message"]) < 10:
+            errors["message"] = "Tell us a little more."
+        if not errors:
+            add_contact(values["name"], values["email"], values["subject"], values["message"])
+            audit(current_user(), "contact.create", "message", "", values["subject"])
+            flash("Message sent. We answer within one working day.", "success")
+            return redirect(url_for("store.contact"))
+        return render_template("store/contact.html", values=values, errors=errors), 400
+    return render_template("store/contact.html", values=values, errors=errors)
+
+
+@bp.get("/returns")
+def returns():
+    return render_template("store/returns.html")
+
+
+@bp.get("/terms")
+def terms():
+    return render_template("store/terms.html")

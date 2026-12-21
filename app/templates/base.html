@@ -22,6 +22,7 @@
         <a href="{{ url_for('store.products', category='audio') }}">Audio</a>
         <a href="{{ url_for('store.products', category='workspace') }}">Workspace</a>
         <a href="{{ url_for('store.about') }}">About</a>
+        <a href="{{ url_for('store.contact') }}">Contact</a>
       </nav>
 
       <div class="site-header__actions">
@@ -76,9 +77,10 @@
       <div>
         <h2 class="footer-head">Help</h2>
         <ul class="plain">
-          <li><a href="{{ url_for('store.about') }}">About the store</a></li>
+          <li><a href="{{ url_for('store.contact') }}">Contact</a></li>
+          <li><a href="{{ url_for('store.returns') }}">Returns and delivery</a></li>
           <li><a href="{{ url_for('store.account_orders') }}">Your orders</a></li>
-          <li><a href="{{ url_for('store.view_cart') }}">Your bag</a></li>
+          <li><a href="{{ url_for('store.terms') }}">Terms</a></li>
         </ul>
       </div>
       <div>

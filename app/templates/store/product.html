@@ -12,19 +12,28 @@
 
 <section class="shell product">
   <div class="product__media">
-    <img src="{{ product.image }}" alt="{{ product.name }}" width="600" height="600">
+    <img src="{{ product.image }}" alt="{{ product.name }}" width="1000" height="1000">
   </div>
 
   <div class="product__info">
     <p class="eyebrow">{{ product.category_name }}</p>
     <h1 class="product__title">{{ product.name }}</h1>
+    <div class="product__meta">
+      {% if summary.count %}
+        {% with rating = summary.average %}{% include "partials/stars.html" %}{% endwith %}
+        <a class="product__rating-link" href="#reviews">{{ '%.1f'|format(summary.average) }} · {{ summary.count }} review{% if summary.count != 1 %}s{% endif %}</a>
+      {% else %}
+        <span class="muted small">No reviews yet</span>
+      {% endif %}
+      <span class="muted small">{{ product.sold | thousands }} sold</span>
+    </div>
     <p class="product__price">{{ product.price_cents | money }}</p>
     <p class="lede">{{ product.summary }}</p>
 
     <p class="product__stock {% if product.stock <= 0 %}product__stock--out{% elif product.stock <= 5 %}product__stock--low{% endif %}">
       {% if product.stock <= 0 %}Out of stock
       {% elif product.stock <= 5 %}Only {{ product.stock }} left
-      {% else %}In stock{% endif %}
+      {% else %}In stock, ships in 2 days{% endif %}
     </p>
 
     <form class="buy" method="post" action="{{ url_for('store.cart_add') }}">
@@ -52,6 +61,85 @@
       {% endfor %}
     </dl>
     {% endif %}
+  </div>
+</section>
+
+<section class="shell reviews" id="reviews">
+  <div class="reviews__head">
+    <div>
+      <h2 class="section__title">Reviews</h2>
+      {% if summary.count %}
+      <p class="muted">{{ '%.1f'|format(summary.average) }} out of 5 · {{ summary.count }} review{% if summary.count != 1 %}s{% endif %}</p>
+      {% else %}
+      <p class="muted">Be the first to review this product.</p>
+      {% endif %}
+    </div>
+    {% if summary.count %}
+    <ul class="rating-bars">
+      {% for star in [5, 4, 3, 2, 1] %}
+      <li>
+        <span class="rating-bars__label">{{ star }} star</span>
+        <span class="rating-bars__track">
+          <span class="rating-bars__fill" data-width="{{ (summary.counts[star] / summary.count * 100) | round(0) }}"></span>
+        </span>
+        <span class="muted small">{{ summary.counts[star] }}</span>
+      </li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+  </div>
+
+  <div class="reviews__grid">
+    <ul class="review-list">
+      {% for review in reviews %}
+      <li class="review">
+        <div class="review__head">
+          {% with rating = review.rating %}{% include "partials/stars.html" %}{% endwith %}
+          <strong>{{ review.title }}</strong>
+        </div>
+        <p class="review__body">{{ review.body }}</p>
+        <p class="muted small">{{ review.author }} · {{ review.created_at[:10] }}</p>
+      </li>
+      {% else %}
+      <li class="muted">No reviews yet.</li>
+      {% endfor %}
+    </ul>
+
+    <aside class="review-form">
+      {% if can_review %}
+      <h3 class="panel__title">Write a review</h3>
+      <form method="post" action="{{ url_for('store.add_product_review', slug=product.slug) }}" class="stack">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <label class="field">
+          <span>Rating</span>
+          <select class="input" name="rating">
+            {% for star in [5, 4, 3, 2, 1] %}
+            <option value="{{ star }}" {% if review_values.get('rating') == star|string %}selected{% endif %}>{{ star }} star{% if star != 1 %}s{% endif %}</option>
+            {% endfor %}
+          </select>
+          {% if review_errors.get('rating') %}<em class="field__error">{{ review_errors.rating }}</em>{% endif %}
+        </label>
+        <label class="field">
+          <span>Title</span>
+          <input class="input" name="title" value="{{ review_values.get('title', '') }}" maxlength="80">
+          {% if review_errors.get('title') %}<em class="field__error">{{ review_errors.title }}</em>{% endif %}
+        </label>
+        <label class="field">
+          <span>Your review</span>
+          <textarea class="input" name="body" rows="4">{{ review_values.get('body', '') }}</textarea>
+          {% if review_errors.get('body') %}<em class="field__error">{{ review_errors.body }}</em>{% endif %}
+        </label>
+        <button class="btn btn--primary btn--block" type="submit">Post review</button>
+      </form>
+      {% elif current_user %}
+      <h3 class="panel__title">Thanks for reviewing</h3>
+      <p class="muted small">You have already reviewed this product.</p>
+      {% else %}
+      <h3 class="panel__title">Bought this?</h3>
+      <p class="muted small">Sign in to leave a review.</p>
+      <a class="btn btn--ghost btn--block" href="{{ url_for('auth.login', next=request.path) }}">Sign in</a>
+      {% endif %}
+    </aside>
   </div>
 </section>
 

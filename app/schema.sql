@@ -28,6 +28,7 @@ CREATE TABLE IF NOT EXISTS products (
     specs       TEXT    NOT NULL DEFAULT '[]',
     image       TEXT    NOT NULL DEFAULT '',
     stock       INTEGER NOT NULL DEFAULT 0 CHECK (stock >= 0),
+    sold        INTEGER NOT NULL DEFAULT 0 CHECK (sold >= 0),
     featured    INTEGER NOT NULL DEFAULT 0 CHECK (featured IN (0, 1)),
     created_at  TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
     updated_at  TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
@@ -99,6 +100,29 @@ CREATE TABLE IF NOT EXISTS payments (
     brand        TEXT    NOT NULL DEFAULT '',
     last4        TEXT    NOT NULL DEFAULT '',
     created_at   TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+);
+
+CREATE TABLE IF NOT EXISTS reviews (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    product_id INTEGER NOT NULL REFERENCES products (id) ON DELETE CASCADE,
+    user_id    INTEGER REFERENCES users (id) ON DELETE SET NULL,
+    author     TEXT    NOT NULL,
+    rating     INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 5),
+    title      TEXT    NOT NULL,
+    body       TEXT    NOT NULL,
+    created_at TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+);
+
+CREATE INDEX IF NOT EXISTS idx_reviews_product ON reviews (product_id);
+
+CREATE TABLE IF NOT EXISTS contact_messages (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    name       TEXT    NOT NULL,
+    email      TEXT    NOT NULL,
+    subject    TEXT    NOT NULL,
+    message    TEXT    NOT NULL,
+    handled    INTEGER NOT NULL DEFAULT 0 CHECK (handled IN (0, 1)),
+    created_at TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
 );
 
 CREATE TABLE IF NOT EXISTS login_attempts (

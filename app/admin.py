@@ -8,7 +8,8 @@ from .db import execute, query
 from .money import money
 from .repo import (
     admin_stats, audit, categories, low_stock_products, order_by_number, order_items,
-    recent_audit, recent_orders,
+    recent_audit, recent_messages, recent_orders, recent_reviews, revenue_by_day,
+    status_breakdown, top_products, unread_messages,
 )
 from .security import admin_required, current_user
 
@@ -18,10 +19,41 @@ bp = Blueprint("admin", __name__, url_prefix="/admin")
 @bp.get("/")
 @admin_required
 def dashboard():
-    return render_template(
-        "admin/dashboard.html", stats=admin_stats(), orders=recent_orders(6),
-        low_stock=low_stock_products(5), audit=recent_audit(6),
+    stats = admin_stats()
+    stats["average_order"] = (
+        round(stats["revenue"] / stats["orders"]) if stats["orders"] else 0
     )
+    days = revenue_by_day(14)
+    peak = max([row["cents"] for row in days] or [0]) or 1
+    return render_template(
+        "admin/dashboard.html",
+        stats=stats,
+        days=days,
+        peak=peak,
+        top=top_products(5),
+        statuses=status_breakdown(),
+        orders=recent_orders(7),
+        low_stock=low_stock_products(5),
+        reviews=recent_reviews(4),
+        messages=recent_messages(4),
+        unread=unread_messages(),
+        audit=recent_audit(6),
+    )
+
+
+@bp.get("/messages")
+@admin_required
+def messages():
+    rows = recent_messages(50)
+    return render_template("admin/messages.html", rows=rows, unread=unread_messages())
+
+
+@bp.post("/messages/<int:mid>/handled")
+@admin_required
+def message_handled(mid):
+    execute("UPDATE contact_messages SET handled = 1 - handled WHERE id = ?", (mid,))
+    audit(current_user(), "message.handled", "message", mid)
+    return redirect(url_for("admin.messages"))
 
 
 @bp.get("/products")

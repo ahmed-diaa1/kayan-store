@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Terms — KAYAN{% endblock %}
+{% block content %}
+<section class="shell page-head">
+  <p class="eyebrow">Legal</p>
+  <h1 class="page-title">Terms of sale</h1>
+  <p class="lede">Plain language, because terms nobody reads protect nobody. Last updated 20 December 2026.</p>
+</section>
+
+<div class="shell legal">
+  <article class="panel">
+    <h2 class="panel__title">Orders</h2>
+    <p class="muted">An order is an offer to buy. It is accepted when the confirmation page appears and the payment is approved; until then we can decline it, for example if the item has sold out or the price was listed in error.</p>
+    <p class="muted">Prices are in US dollars and include VAT where it applies. The price you pay is the price shown at checkout; if that differs from an earlier page, the checkout price is the one that counts.</p>
+  </article>
+
+  <article class="panel">
+    <h2 class="panel__title">Payment</h2>
+    <p class="muted">This store runs on a sandbox payment gateway. No card is charged and no card number is stored: only the brand, the last four digits and a reference. Any order placed here is a demonstration, not a sale.</p>
+  </article>
+
+  <article class="panel">
+    <h2 class="panel__title">Your account</h2>
+    <p class="muted">You are responsible for keeping your password to yourself. Tell us straight away if you think someone else has used your account. We store passwords as scrypt hashes, which means we cannot read them either.</p>
+  </article>
+
+  <article class="panel">
+    <h2 class="panel__title">Privacy</h2>
+    <p class="muted">We keep what an order needs: your name, email, delivery address and the order itself. We do not sell data and we do not run advertising trackers on this site.</p>
+  </article>
+
+  <article class="panel">
+    <h2 class="panel__title">Liability</h2>
+    <p class="muted">Nothing here limits your statutory rights. Beyond those, our liability for an order is limited to what you paid for it.</p>
+  </article>
+</div>
+{% endblock %}

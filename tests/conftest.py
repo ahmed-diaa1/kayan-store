@@ -4,7 +4,7 @@ import re
 import pytest
 
 from app import create_app
-from app.db import connect, get_db, init_db
+from app.db import connect, init_db
 from app.security import hash_password
 
 CUSTOMER = {"email": "layla@example.com", "password": "correct-horse-battery", "name": "Layla Hassan"}
@@ -36,6 +36,17 @@ def _seed(db_path: str) -> None:
                 f"/static/img/products/{slug}.svg", stock,
             ),
         )
+    for slug, rating, author in (
+        ("halo-headphones", 5, "Mostafa Adel"),
+        ("halo-headphones", 4, "Hannah Reid"),
+        ("terra-mugs", 5, "Aya Khalil"),
+    ):
+        product_id = conn.execute("SELECT id FROM products WHERE slug = ?", (slug,)).fetchone()[0]
+        conn.execute(
+            "INSERT INTO reviews (product_id, author, rating, title, body) VALUES (?, ?, ?, ?, ?)",
+            (product_id, author, rating, f"{rating} star review", "A realistic sentence about the product."),
+        )
+
     for account, role in ((CUSTOMER, "customer"), (ADMIN, "admin")):
         conn.execute(
             "INSERT INTO users (email, name, password_hash, role) VALUES (?, ?, ?, ?)",
@@ -62,8 +73,15 @@ def client(app):
 
 @pytest.fixture
 def db(app):
-    with app.app_context():
-        yield get_db()
+    """A connection of its own.
+
+    It deliberately does not borrow the request-scoped connection: holding an
+    application context open for the whole test would let one request's `g`
+    leak into the next.
+    """
+    connection = connect(app.config["DATABASE"])
+    yield connection
+    connection.close()
 
 
 @pytest.fixture

@@ -45,6 +45,7 @@ def create_app(config: dict | None = None) -> Flask:
     app.register_blueprint(api.bp)
 
     app.add_template_filter(money, "money")
+    app.add_template_filter(lambda value: f"{int(value):,}", "thousands")
 
     @app.before_request
     def _api_auth_guard():
