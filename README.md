@@ -75,7 +75,11 @@ export ADMIN_EMAIL=admin@example.com ADMIN_PASSWORD='something-long'
 
 Without `ADMIN_EMAIL` and `ADMIN_PASSWORD` the seed step creates the catalogue but no admin
 account, so no working credential is ever committed here. The admin password is hashed with
-scrypt on the way in.
+scrypt on the way in. To add one later:
+
+```bash
+./venv/bin/python -m flask --app app create-admin
+```
 
 ### Tests
 

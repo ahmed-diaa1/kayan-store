@@ -4,11 +4,14 @@ import os
 from datetime import timedelta
 from pathlib import Path
 
+import click
 from flask import Flask, g, render_template, request, session
 
-from .db import close_db, init_db, query
+from .db import close_db, execute, init_db, query
 from .money import money
-from .security import apply_security_headers, check_csrf, current_user, csrf_token
+from .security import (
+    apply_security_headers, check_csrf, csrf_token, current_user, password_problem,
+)
 
 
 def create_app(config: dict | None = None) -> Flask:
@@ -109,6 +112,31 @@ def create_app(config: dict | None = None) -> Flask:
         if _wants_json():
             return {"error": {"code": "server_error", "message": "Something went wrong."}}, 500
         return render_template("errors/500.html"), 500
+
+    @app.cli.command("create-admin")
+    @click.option("--email", prompt="Admin email")
+    @click.option("--password", prompt="Password", hide_input=True, confirmation_prompt=True)
+    def create_admin_command(email, password):
+        """Create or promote an admin account without re-seeding the catalogue."""
+        from .security import hash_password
+
+        email = email.strip().lower()
+        problem = password_problem(password)
+        if problem:
+            raise click.ClickException(problem)
+        existing = query("SELECT id FROM users WHERE email = ?", (email,), one=True)
+        if existing:
+            execute(
+                "UPDATE users SET password_hash = ?, role = 'admin' WHERE id = ?",
+                (hash_password(password), existing["id"]),
+            )
+            click.echo(f"promoted {email} to admin")
+        else:
+            execute(
+                "INSERT INTO users (email, name, password_hash, role) VALUES (?, ?, ?, 'admin')",
+                (email, "Store Admin", hash_password(password)),
+            )
+            click.echo(f"created admin {email}")
 
     @app.cli.command("init-db")
     def init_db_command():

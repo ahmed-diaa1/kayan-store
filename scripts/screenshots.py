@@ -42,12 +42,14 @@ def shot(page, name, full=False):
     page.wait_for_timeout(350)
     if full:
         # A sticky header is painted at the top of a full-page capture and again
-        # where the viewport was, so pin it while the long screenshot is taken.
-        # The app sends style-src 'self', so an injected <style> is refused.
-        # Touching the CSSOM directly is allowed and does the same job.
+        # where the viewport was, so pin it for the length of the shot. The app
+        # sends style-src 'self', so an injected <style> is refused; touching the
+        # CSSOM directly is allowed and does the same job.
         page.evaluate("document.querySelector('.site-header').style.position = 'static'")
-    page.screenshot(path=str(OUT / name), full_page=full)
-    page.reload()
+        page.screenshot(path=str(OUT / name), full_page=True)
+        page.evaluate("document.querySelector('.site-header').style.position = ''")
+    else:
+        page.screenshot(path=str(OUT / name), full_page=False)
     print("captured", name)
 
 

@@ -256,7 +256,7 @@ def seed(db_path: str) -> None:
         print(f"admin ready: {email}")
     else:
         print("ADMIN_EMAIL / ADMIN_PASSWORD not set, so no admin was created.")
-        print("Set both and run this again, or use: flask --app app create-admin")
+        print("Set both and run this again, or run: flask --app app create-admin")
 
     counts = conn.execute("SELECT COUNT(*) FROM products").fetchone()[0]
     conn.close()
