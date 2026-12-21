@@ -7,9 +7,9 @@ from flask import Blueprint, abort, flash, redirect, render_template, request, u
 from .db import execute, query
 from .money import money
 from .repo import (
-    admin_stats, audit, categories, low_stock_products, order_by_number, order_items,
-    recent_audit, recent_messages, recent_orders, recent_reviews, revenue_by_day,
-    status_breakdown, top_products, unread_messages,
+    ORDER_STATUSES, admin_orders, admin_stats, audit, categories, low_stock_products,
+    order_by_number, order_items, recent_audit, recent_messages, recent_orders,
+    recent_reviews, revenue_by_day, status_breakdown, top_products, unread_messages,
 )
 from .security import admin_required, current_user
 
@@ -189,15 +189,21 @@ def product_delete(pid):
     return redirect(url_for("admin.products"))
 
 
+ORDERS_PER_PAGE = 25
+
+
 @bp.get("/orders")
 @admin_required
 def orders():
     status = request.args.get("status", "")
-    if status in {"paid", "shipped", "cancelled"}:
-        rows = query("SELECT * FROM orders WHERE status = ? ORDER BY id DESC LIMIT 100", (status,))
-    else:
-        rows = query("SELECT * FROM orders ORDER BY id DESC LIMIT 100")
-    return render_template("admin/orders.html", orders=rows, status=status)
+    if status not in ORDER_STATUSES:
+        status = ""
+    page = request.args.get("page", 1, type=int) or 1
+    rows, total, page, pages = admin_orders(status=status, page=page, per_page=ORDERS_PER_PAGE)
+    return render_template(
+        "admin/orders.html",
+        orders=rows, status=status, total=total, page=page, pages=pages,
+    )
 
 
 @bp.get("/orders/<number>")

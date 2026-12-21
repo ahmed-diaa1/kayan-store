@@ -18,6 +18,10 @@ SORTS = {
     "name": "p.name ASC",
 }
 
+# The only order states the schema allows; a filter value outside this set is
+# ignored rather than passed to SQL.
+ORDER_STATUSES = ("paid", "shipped", "cancelled")
+
 
 # --- catalogue ------------------------------------------------------------
 
@@ -251,6 +255,29 @@ def orders_for_user(user_id):
 
 def recent_orders(limit=8):
     return query("SELECT * FROM orders ORDER BY id DESC LIMIT ?", (limit,))
+
+
+def admin_orders(status="", page=1, per_page=25):
+    """One page of orders for the back office, newest first.
+
+    Returns the rows for the page that was actually served, the number of
+    matching orders and the page count, so the template can draw a pager
+    without a second round trip and an out-of-range page lands on the last one.
+    """
+    where = ""
+    params = []
+    if status in ORDER_STATUSES:
+        where = "WHERE status = ?"
+        params.append(status)
+
+    total = query(f"SELECT COUNT(*) AS n FROM orders {where}", params, one=True)["n"]
+    pages = max(1, (total + per_page - 1) // per_page)
+    page = min(max(1, page), pages)
+    rows = query(
+        f"SELECT * FROM orders {where} ORDER BY id DESC LIMIT ? OFFSET ?",
+        params + [per_page, (page - 1) * per_page],
+    )
+    return rows, total, page, pages
 
 
 def admin_stats():

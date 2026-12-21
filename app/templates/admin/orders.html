@@ -27,6 +27,17 @@
     {% endfor %}
   </tbody>
 </table>
+{% if total %}
+<nav class="pager" aria-label="Pagination">
+  {% if page > 1 %}
+  <a class="btn btn--ghost btn--sm" href="{{ url_for('admin.orders', status=status or None, page=page-1) }}">Previous</a>
+  {% endif %}
+  <span class="muted">Page {{ page }} of {{ pages }} · {{ total }} order{% if total != 1 %}s{% endif %}</span>
+  {% if page < pages %}
+  <a class="btn btn--ghost btn--sm" href="{{ url_for('admin.orders', status=status or None, page=page+1) }}">Next</a>
+  {% endif %}
+</nav>
+{% endif %}
 {% else %}
 <div class="empty"><p class="muted">No orders in this view.</p></div>
 {% endif %}
